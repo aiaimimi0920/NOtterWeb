@@ -1,0 +1,72 @@
+# NOtterWeb
+
+Otter 的中英文落地页。唯一生产站点是 **`https://otter.aiaimimi.com`**，中文在 `/`，英文在 `/en/`。由 SpringBok 受管部署到 Cloudflare Workers Static Assets，不使用 Pages、独立后端、外部字体或第三方图床。
+
+## 本地开发
+
+使用 Node.js 22。构建、预览和基础测试只用内置模块，无需安装依赖或配置凭据。
+
+```sh
+npm run build
+npm test
+npm start
+```
+
+`npm start` 在 `http://127.0.0.1:4173/` 提供内存快照，修改后重启。`npm run build` 写入忽略的 `dist/`，如有未识别文件则停止，不清空目录。生产入口直接调用同一个构建函数，只上传明确列出的站点文件，不遍历工作区。`_headers` 是响应头规则，不是公开文件。`/health.json` 包含应用 ID、网站版本与源码提交（本地为 `local`）。
+
+有相邻的 SpringBok 源码及现成 Playwright 和 Chrome 时，可在 PowerShell 执行：
+
+```powershell
+$env:SPRINGBOK_ROOT = (Resolve-Path ../SpringBok).Path
+node ../SpringBok/pages/check-example.mjs .
+npm test
+node tests/browser.mjs ../Otter/node_modules/playwright
+```
+
+未设置 `SPRINGBOK_ROOT` 时跳过两项平台集成测试。设置后调用真实的计划输入校验、配置生成和应用 SDK；区域登记与 Cloudflare 响应使用本地测试数据。浏览器脚本参数是已有 Playwright 模块目录，不下载浏览器。默认使用临时回环端口；可设 `SCREENSHOT_DIR` 把截图写到仓库外的本地临时目录。
+
+### 在本地 Workers 运行时复核
+
+先构建，在本机临时目录写一个仅用于测试的 `wrangler.local.json`，将 `directory` 改成当前 `dist` 的绝对路径：
+
+```json
+{
+  "name": "prod-notterweb",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "<absolute-path-to-dist>",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
+```
+
+在临时目录用已有的 Wrangler 运行 `wrangler dev --local --config wrangler.local.json --ip 127.0.0.1 --port 8798`。在项目终端设置 `$env:WORKERS_LOCAL_PORT = '8798'` 后运行上面的浏览器脚本。它先对照本次构建逐项校验状态码、响应头、MIME 和内容，再检查两种语言的布局、键盘、触控模拟、演示视频与无脚本降级。这不是生产部署命令。
+
+## 内容与素材
+
+- 桌面版来源：[Otter v0.3.9](https://github.com/aiaimimi0920/Otter/releases/tag/v0.3.9)，提交 `bf9d416c53184310a42d45e956783bc65ceeb1fc`。下载指向该 Release 的 `Otter-native-v0.3.9-windows-x64.zip`（12,274,069 字节），附 `.sha256`。不镜像软件包，不在浏览器里请求 GitHub API。
+- `src/content.mjs` 维护双语文案、固定版本链接和校验值，`src/page.mjs` 维护 HTML、平台信息和快捷键。换版时一起复核发布说明、附件名、大小、摘要、签名状态、同标签文档与源码默认键位；重新检查外链及两种语言。不要把未发布功能写成已上线。
+- 首屏是可操作的截图示意，不是桌面程序实拍。演示来自 Otter 自带的工作流短片，转为无声 MP4，点击后才加载，附文字说明与失败时的指南入口。图标、背景及视频来源见 [素材声明](assets/notice.txt)。
+- **NOtterWeb 自身许可证尚未确定。** 素材声明仅保留上游 Otter 素材的许可，不代表本站采用同一许可证。
+
+## SpringBok 接入与发布边界
+
+配置见 [manifest v3](.sba/manifest.json)、[deployment v2](.sba/deployment.json) 和 [SDK 入口](.sba/entry.mjs)。网站版本 `0.1.0` 独立于桌面版。构建及测试不会派发任务。公开推送、生产计划与提交均需先审阅目标和改动，得到相应授权。
+
+| 项目 | 首次部署选择 |
+| --- | --- |
+| 来源 | `aiaimimi0920/NOtterWeb`，选择 `main` 上已审阅的完整 40 位提交 SHA，不传浮动分支 |
+| 应用 / 目标 | `notterweb` / `cloudflare-workers`，单一 `runtime` 账户 |
+| 环境 / Worker | 明确填 `prod`，由 `{instance}-notterweb` 生成 `prod-notterweb` |
+| 域名 | 选择同一连接已登记的活跃 Zone `aiaimimi.com`，子域填 `otter`；结果必须是 `https://otter.aiaimimi.com` |
+| 资源与权限 | 不创建 D1、KV、R2 或应用密钥；由受管执行器注入连接的 `CLOUDFLARE_API_TOKEN`，不写入站点、请求、仓库或日志 |
+
+1. 先核对是否已有同一实例、连接的仓库访问权、账户和 Zone 归属、执行器及精确提交预检策略。若需要登记预检工作流、新凭据或扩大权限，先停止并单独确认，不绕过。保持源包在平台限额内，勿提交 `dist/`、本地配置、调试截图或安装包。
+2. 首装计划中 `environment` 为 `prod`，`values` 和 `resources` 均为 `{}`，不传 `instance`。`domains.origin` 使用 `{ resource: { id, revision }, subdomain: "otter" }`，引用来自平台当前登记，不能猜测，也不要同时填写 `values.origin`。`origin` 的模板刻意为 `null`，由平台核实 Zone 后生成。不要沿用随机环境名或默认子域。
+3. 审阅计划只应看到上表的 Worker 和域名。入口拒绝其他仓库、环境、Worker 或域名。首次发布检查同名 Worker、DNS 记录、自定义域名和冲突路由；不接管既有资源，不启用 `workers.dev` 或预览 URL。清单不完整时停止，不能据此认定名称空闲。
+4. 控制面的**只读计划预览**不同于创建预升级副本。为不创建第二个公开地址，当前不提供云端预升级环境；v3 必需的 `preview` / `destroy-preview` 生命周期动作会在任何写入前明确失败。若流程要求预升级，应先确认隔离方案。
+5. 获得正式发布授权后才提交一次。核对原任务的认证回执、Worker 活跃版本、域名和 TLS，再做独立 `verify`。它不使用令牌，会逐项校验同源页面、健康信息、静态文件及 404。遇到 409、超时或写入结果不明，保留原任务并核对现场，不盲目重发或删除资源。
+6. 后续更新沿用原实例及配置，递增网站版本并选择不同 SHA。适配器核对旧版本和线上健康信息，保留不接流量的旧版副本再发布，复核旧版、副本和新站。无持久业务数据。实云权限、API 回执、备份与恢复仍须在获准的环境验证，离线测试不替代生产验收。

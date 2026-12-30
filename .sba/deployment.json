@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "target": "cloudflare-workers",
+  "accountPath": ["accountId"],
+  "accountMode": "single",
+  "accounts": [
+    { "key": "runtime", "label": "Cloudflare", "path": ["accountId"], "secret": "CLOUDFLARE_API_TOKEN" }
+  ],
+  "defaults": {},
+  "fields": [
+    { "path": ["worker"], "label": "Worker · prod-notterweb", "type": "text", "required": true, "template": "{instance}-notterweb" },
+    { "path": ["origin"], "label": "HTTPS origin · otter.aiaimimi.com", "type": "text", "required": true, "template": null }
+  ],
+  "resources": [],
+  "targets": [
+    { "kind": "worker", "path": ["worker"], "account": "runtime" },
+    { "kind": "domain", "path": ["origin"], "account": "runtime" }
+  ]
+}
