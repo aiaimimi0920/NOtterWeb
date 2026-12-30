@@ -1,9 +1,9 @@
 import { checksum, docs, languages, origin, release, repo, tag, zip } from './content.mjs';
-import { icon, preview } from './graphics.mjs';
+import { icon } from './graphics.mjs';
+import { quickStart, manual } from './guide.mjs';
 
-const anchors = ['features', 'release', 'start', 'faq'];
+const anchors = ['features', 'start', 'manual', 'faq'];
 const brand = `<span class="brand"><img src="/assets/otter.svg" width="52" height="52" alt="">Otter</span>`;
-const link = (url, label) => `<a class="text-link" href="${url}">${label}${icon('external')}</a>`;
 
 function header(t) {
   const other = languages.find(l => l.path === t.alternate);
@@ -22,18 +22,17 @@ function header(t) {
 }
 
 function hero(t) {
-  return `<div class="hero"><div class="wrap hero-layout">
+  return `<div class="hero"><img class="lake" src="/assets/lakeside.png" width="1920" height="1200" alt="${t.artwork}" fetchpriority="high"><div class="wrap hero-layout">
     <div class="hero-copy">
-      <a class="badge" href="#release"><span></span>${t.announcement}${icon('next')}</a>
+      <div class="eyebrow">${icon('scan')}${t.category}</div>
       <h1>${t.heading[0]}<br><em>${t.heading[1]}</em></h1>
-      <p>${t.intro}</p>
+      <p>${t.pitch}</p>
       <div class="buttons">
         <a class="button primary" href="${zip}">${icon('windows')}${t.download}</a>
-        <a class="button demo" href="/assets/workflow.mp4">${icon('play')}${t.watch}</a>
+        <a class="button secondary" href="#start">${t.startTitle}${icon('down')}</a>
       </div>
-      <div class="platform">Windows 10 / 11 x64 <b>·</b> ${t.portable} <b>·</b> 11.7 MiB</div>
+      <div class="platform">Windows 10 / 11 x64 <b>·</b> ${t.portable} <b>·</b> <a href="${zip}.sha256">SHA-256</a></div>
     </div>
-    ${preview(t)}
   </div></div>`;
 }
 
@@ -43,31 +42,17 @@ function features(t) {
     <div class="features">
       ${t.features.map(([title, body], i) => `<article>
         <span class="symbol">${icon(['scan', 'pin', 'ocr', 'camera'][i])}</span>
-        <h3>${title}</h3><p>${body}</p>
+        <h3><a href="#help-${['region','reference','ocr','record'][i]}">${title}${icon('next')}</a></h3><p>${body}</p>
       </article>`).join('')}
     </div>
-    ${link(`${docs}/FEATURES.md`, t.allFeatures)}
-  </section>`;
-}
-
-function highlights(t) {
-  return `<section id="release" class="wrap news" aria-labelledby="release-title">
-    <div class="news-heading">
-      <span class="version">Otter ${tag}</span>
-      <h2 id="release-title">${t.newTitle}</h2>
-      ${link(release, t.notes)}
-    </div>
-    <div class="changes">${t.highlights.map(([title, body], i) => `<article>
-      ${icon(['expand', 'eraser', 'book'][i])}
-      <div><h3>${title}</h3><p>${body}</p></div>
-    </article>`).join('')}</div>
+    <a class="text-link demo" href="/assets/workflow.mp4">${icon('play')}${t.watch}</a>
   </section>`;
 }
 
 function shortcuts(t) {
   const keys = ['1', 'Shift+1', '2', '3', 'E', '4', 'C', 'S'];
   return `<aside class="shortcuts" aria-labelledby="keys-title">
-    <h3 id="keys-title">${icon('keyboard')}${t.keyTitle}</h3>
+      <h3 id="keys-title">${icon('keyboard')}${t.keyTitle}</h3>
     ${[t.global, t.focused].map((context, idx) => `
       <h4>${context}</h4>
       <dl>${keys.slice(idx * 4, idx * 4 + 4).map((key, i) => `<div>
@@ -75,19 +60,6 @@ function shortcuts(t) {
         <dd>${['Ctrl', ...key.split('+')].map(k => `<kbd>${k}</kbd>`).join(' + ')}</dd>
       </div>`).join('')}</dl>`).join('')}
   </aside>`;
-}
-
-function start(t, guide) {
-  return `<section id="start" class="wrap section start" aria-labelledby="start-title">
-    <div><h2 id="start-title">${t.startTitle}</h2>
-      <ol>${t.steps.map(([title, body], i) => `<li>
-        <h3>${title}</h3><p>${body}</p>
-        ${i === 0 ? `<div class="files">${link(zip,`${tag} ZIP`)}${link(`${zip}.sha256`, t.checksum)}</div>` : ''}
-      </li>`).join('')}</ol>
-      ${link(guide, t.guide)}
-    </div>
-    ${shortcuts(t)}
-  </section>`;
 }
 
 function faq(t) {
@@ -136,14 +108,14 @@ export function render(t) {
   ${header(t)}
   <main id="main">
     ${hero(t)}
+    ${quickStart(t)}
     ${features(t)}
-    ${highlights(t)}
-    ${start(t, guide)}
+    ${manual(t, shortcuts(t))}
     ${faq(t)}
   </main>
   <footer class="wrap">
     <a href="#top" aria-label="Otter · ${t.top}">${brand}</a>
-    <div><a href="${repo}">GitHub</a><a href="${repo}/issues">${t.issues}</a>
+    <div><a href="${release}">${t.notes} · ${tag}</a><a href="${repo}">GitHub</a><a href="${repo}/issues">${t.issues}</a>
       <a href="${docs}/security/PRIVACY_POLICY.md">${t.privacy}</a><a href="/assets/notice.txt">${t.credits}</a></div>
   </footer>
   ${video(t, guide)}

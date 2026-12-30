@@ -1,4 +1,12 @@
 const shapes = {
+  pause: '<circle cx="12" cy="12" r="9.5"/><path d="M10 9v6m4-6v6" stroke-width="2.5"/>',
+  replay: '<path d="M4 11a8 8 0 1 1 2 6M4 4v7h7"/>',
+  office: '<rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V5q0-2 2-2h4q2 0 2 2v2M2 12q10 4 20 0M12 13v3"/>',
+  study: '<path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/>',
+  code: '<path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>',
+  teach: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4M8 21h8M7 12l3-3 3 3 4-4"/>',
+  magnify: '<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
+  down: '<path d="M12 4v16m-6-6 6 6 6-6"/>',
   windows: '<path stroke="none" fill="currentColor" d="M2 2h9v9H2zM13 2h9v9h-9zM2 13h9v9H2zM13 13h9v9h-9z"/>',
   github: `<path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.64 22.41c.57.1.78-.25.78-.55v-2.14c-3.2.69-3.87-1.36-3.87-1.36-.53-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.02 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.44-2.29 1.18-3.1-.12-.29-.51-1.47.11-3.06 0 0 .96-.31 3.16 1.18a10.9 10.9 0 0 1 5.75 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.77.12 3.06.73.81 1.18 1.84 1.18 3.1 0 4.43-2.69 5.4-5.25 5.68.41.36.78 1.06.78 2.14v3.14c0 .31.21.66.79.55A11.5 11.5 0 0 0 12 .8Z"/>`,
   globe: '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.4" ry="9.5"/><path d="M3 12h18"/>',
@@ -29,52 +37,4 @@ export function icon(name) {
   if (!Object.hasOwn(shapes, name)) throw Error(`Unknown icon: ${name}`);
   return `<svg class="icon ${name}" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${shapes[name]}</svg>`;
-}
-
-const tools = ['scan', 'rect', 'oval', 'arrow', 'pen', 'text', 'mosaic', 'pin'];
-
-// Discrete swatches and a sampled center pixel, matching the hex readout.
-function magnifier() {
-  const colors = ['064a61', '075e70', '107681', '148994', '23a4a6', '35c9b9', '62ebc4', '85f7d6', 'acfbe6'];
-  const samples = [
-    '01110000111', '11111001122', '22221111223', '33332222334', '44444333445', '55555644556',
-    '66777655667', '77888766778', '67778766788', '55677655677', '44556544566',
-  ];
-  return `<svg class="glass" viewBox="0 0 110 110" stroke="#07394f" stroke-opacity=".32">
-    ${colors.map((color, i) => {
-      const d = samples.flatMap((row, y) => [...row].map((cell, x) =>
-        Number(cell) === i ? `M${x * 10} ${y * 10}h10v10h-10z` : '')).join('');
-      return `<path fill="#${color}" d="${d}"/>`;
-    }).join('')}
-    <rect x="50" y="50" width="10" height="10" fill="none" stroke="white" stroke-opacity="1" stroke-width="2"/>
-  </svg>`;
-}
-
-// A small interactive diagram, not a screenshot of a shipped desktop window.
-export function preview(t) {
-  return `<figure class="preview" data-tool="scan" aria-label="${t.artwork}">
-    <div class="wallpaper" aria-hidden="true">
-      <img src="/assets/sky.jpg" width="1254" height="1254" alt="" fetchpriority="high">
-      <div class="selection">
-        <span class="size">800 × 480</span>
-        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-        <svg class="markup" viewBox="0 0 400 240" fill="none" stroke="#ffe057" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-          <rect class="mark-rect" x="68" y="98" width="171" height="120" rx="2"/>
-          <ellipse class="mark-oval" cx="181" cy="164" rx="94" ry="53" transform="rotate(-12 181 164)"/>
-          <path class="mark-arrow" d="M285 59 199 152m4-30-4 30 28-6"/>
-          <path class="mark-pen" d="M185 141C77 126 29 219 142 215S320 132 190 137Q156 138 129 154"/>
-          <text class="mark-text" x="151" y="88" stroke="none" fill="#fff" font-size="32" font-weight="700">${t.annotation}</text>
-        </svg>
-        <span class="mark-mosaic"></span>
-        <span class="mark-pin">${icon('pin')}${t.pinLabel}</span>
-        <svg class="cursor" viewBox="0 0 32 38" fill="#162333" stroke="white" stroke-width="2.4" stroke-linejoin="round">
-          <path d="M3 2.5 28.5 19l-11 2.5 6 11-5.8 3-5.5-11.4-7.1 8Z"/>
-        </svg>
-      </div>
-    </div>
-    <div class="loupe" aria-hidden="true">${magnifier()}<span>#62EBC4</span></div>
-    <div class="toolbar" role="group" aria-label="${t.toolbox}" hidden>
-      ${tools.map((name, i) => `<button type="button" data-effect="${name}" aria-label="${t.tools[i]}" aria-pressed="${i === 0}">${icon(name)}</button>`).join('')}
-    </div>
-  </figure>`;
 }

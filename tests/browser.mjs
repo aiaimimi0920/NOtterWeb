@@ -7,6 +7,8 @@ import { prepare, verifySite } from '../.sba/assets.mjs';
 import { build } from '../scripts/build.mjs';
 import { previewServer } from '../scripts/serve.mjs';
 import { languages, origin } from '../src/content.mjs';
+import { roles } from '../src/handbook.mjs';
+import { playlists } from '../src/demos.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.argv[2] ? resolve(process.argv[2]) : 'playwright');
@@ -47,7 +49,7 @@ async function visit(browser, t, options = {}) {
   assert.equal(await page.title(), t.title);
   assert.equal(await page.locator('html').getAttribute('lang'), t.lang);
   assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1);
-  assert(await page.getByRole('link', { name: t.download, exact: true }).isVisible());
+  assert(await page.locator('.hero').getByRole('link', { name: t.download, exact: true }).isVisible());
   assert(await page.evaluate(() => [...document.images].every(i => i.hasAttribute('alt') && i.naturalWidth > 0)));
   assert(!await page.evaluate(() => performance.getEntriesByType('resource').some(r => r.name.endsWith('.mp4'))));
   return page;
@@ -85,14 +87,84 @@ async function interact(page, t) {
   assert(await page.locator('.skip:focus-visible').count());
   await page.keyboard.press('Enter');
   assert(page.url().endsWith('#main'));
-  const group = page.getByRole('group', { name: t.toolbox });
-  for (const name of [...t.tools.slice(1), t.tools[0]]) {
-    const control = group.getByRole('button', { name, exact: true });
-    await control.press('Enter');
-    const effect = await control.getAttribute('data-effect');
-    assert.equal(await control.getAttribute('aria-pressed'), 'true');
-    assert.equal(await group.getByRole('button', { pressed: true }).count(), 1);
-    assert(await page.locator(effect === 'scan' ? '.loupe' : `.mark-${effect}`).isVisible());
+  await page.locator('.secondary').press('Enter');
+  await page.waitForURL(base + t.path + '#start');
+  const player = page.locator('.theater');
+  const ready = () => page.waitForFunction(() => document.querySelector('.theater video').readyState >= 2);
+  await ready();
+  assert(await player.locator('video').evaluate(v => v.paused && v.muted && v.loop));
+  await player.locator('.toggle').click();
+  await page.waitForFunction(() => document.querySelector('.theater video').currentTime > .1);
+  await player.locator('.toggle').click();
+  assert(await player.locator('video').evaluate(v => v.paused));
+  await player.locator('.stages button').nth(1).click();
+  await page.waitForFunction(() => document.querySelector('.theater.playing video')?.currentTime > 2.4);
+  await player.locator('.stages button').last().click();
+  assert(await player.locator('video').evaluate(v => v.paused && v.duration - v.currentTime < 2.5));
+  await player.locator('input').press('Home');
+  assert(await player.locator('video').evaluate(v => v.currentTime === 0));
+  await player.locator('button.replay').click();
+  await page.waitForFunction(() => document.querySelector('.theater.playing'));
+  await player.locator('.enlarge').click();
+  await page.waitForFunction(() => document.fullscreenElement?.matches('.theater'));
+  await player.locator('.enlarge').click();
+  await page.waitForFunction(() => !document.fullscreenElement);
+  await page.locator('footer').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector('.theater video').paused);
+  await page.locator('#start').evaluate(el => el.scrollIntoView());
+  await page.waitForFunction(() => document.querySelector('.theater.playing'));
+  await player.locator('.toggle').click();
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [id] of roles) {
+      await page.locator(`[data-role="${id}"]`).press('Enter');
+      assert(await page.locator(`#role-${id}`).isVisible());
+      assert.equal(await page.locator('.lesson:visible').count(), 6);
+      assert.equal(await page.locator('.related:visible a').count(), 6);
+      for (const [task] of playlists[id]) {
+        const hash = `#demo-${id}-${task}`;
+        await page.locator(hash).press('Enter');
+        await player.scrollIntoViewIfNeeded();
+        await ready();
+        assert.equal(await page.locator('.lesson:visible[aria-current=true]').count(), 1);
+        assert.equal(await page.locator(hash).getAttribute('aria-current'), 'true');
+        assert(await page.locator('#clip-description').isVisible());
+        assert.equal(await page.locator('#clip-description').textContent(), await page.locator(hash).getAttribute('data-description'));
+        assert(await player.locator('video').evaluate(v => v.videoWidth >= 900 && v.duration > 9 && v.duration < 14 && v.paused), hash);
+        assert.equal(await page.locator('.language').evaluate(a => a.href), `${base}${t.alternate}${hash}`);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+    }
+    await page.locator('[data-role="pen"]').click();
+    await ready();
+    await player.locator('.stages button').last().click();
+    await page.waitForFunction(() => !document.querySelector('.theater video').seeking);
+    if (screenshots && width > 320) {
+      await page.locator('#start').screenshot({path: resolve(screenshots, `${t.lang}-guide-${width}.png`)});
+    }
+  }
+  await page.locator('.related:visible a').first().click();
+  await page.locator('#help-ruler[open]').waitFor();
+  await page.goto(base + t.path + '#task-style');
+  await page.locator('#help-style[open]').waitFor();
+  const search = page.getByRole('searchbox');
+  await search.fill('no-such-topic-123');
+  assert.equal(await page.locator('.chapter:visible').count(), 0);
+  assert(await page.getByRole('status').first().innerText());
+  await search.fill('ctrl + 4');
+  assert(await page.locator('#help-ocr').isVisible());
+  assert(!await page.locator('#help-setup').isVisible());
+  await search.fill(t.lang === 'en' ? 'scroll' : '长截图');
+  assert(await page.locator('#help-scroll').isVisible());
+  await page.locator('.search button').click();
+  assert(await page.locator('#help-setup').isVisible());
+  await page.locator('#features a[href="#help-ocr"]').click();
+  await page.locator('#help-ocr[open]').waitFor();
+  await page.setViewportSize({ width: 1280, height: 960 });
+  if (screenshots) {
+    await search.fill('OCR');
+    await page.locator('#manual').screenshot({path: resolve(screenshots, `${t.lang}-manual.png`)});
+    await page.locator('.search button').click();
   }
   const demo = page.getByRole('link', { name: t.watch });
   await demo.press('Enter');
@@ -100,13 +172,13 @@ async function interact(page, t) {
   assert(await dialog.isVisible());
   assert(await dialog.getByRole('button', { name: t.close }).isVisible());
   await page.waitForFunction(() => {
-    const v = document.querySelector('video');
+    const v = document.querySelector('dialog video');
     return v.currentTime > 0 && v.videoWidth > 0 && Math.abs(v.duration - 104) < .25;
   });
-  await page.locator('video').evaluate(v => { v.currentTime = 50; });
-  await page.waitForFunction(() => document.querySelector('video').currentTime > 50.01);
+  await dialog.locator('video').evaluate(v => { v.currentTime = 50; });
+  await page.waitForFunction(() => document.querySelector('dialog video').currentTime > 50.01);
   await page.keyboard.press('Escape');
-  await page.waitForFunction(() => document.querySelector('video').paused && document.activeElement.matches('.demo'));
+  await page.waitForFunction(() => document.querySelector('dialog video').paused && document.activeElement.matches('.demo'));
   assert(!await dialog.isVisible());
   for (const [question] of t.faq) {
     const summary = page.getByText(question, { exact: true });
@@ -121,7 +193,7 @@ async function interact(page, t) {
   assert.equal(await page.locator('nav a:focus').textContent(), t.links[0]);
   await page.keyboard.press('Escape');
   assert(await page.locator('#menu:focus').count());
-  for (const [i, section] of ['features', 'release', 'start', 'faq'].entries()) {
+  for (const [i, section] of ['features', 'start', 'manual', 'faq'].entries()) {
     await menu.click();
     await page.getByRole('navigation').getByText(t.links[i], { exact: true }).click();
     await page.waitForURL(base + t.path + '#' + section);
@@ -129,7 +201,7 @@ async function interact(page, t) {
   }
   await page.locator('.language').click();
   await page.waitForURL(base + t.alternate + '#faq');
-  console.log(t.lang, 'keyboard, toolbar, video, FAQ, compact menu and language links OK');
+  console.log(t.lang, 'keyboard, 24 demo entries, captions, manual, video, FAQ, compact menu and language links OK');
 }
 
 async function touch(browser, t) {
@@ -138,8 +210,26 @@ async function touch(browser, t) {
   assert(await page.getByRole('navigation').isVisible());
   await page.locator('.platform').tap();
   assert(!await page.getByRole('navigation').isVisible());
-  await page.locator('[data-effect="pin"]').tap();
-  assert(await page.locator('.mark-pin').isVisible());
+  await page.goto(base + t.path + '#demo-camera-spot');
+  await page.locator('#demo-pen-spot[aria-current=true]').waitFor();
+  await page.goto(base + t.path + '#role-teach');
+  await page.locator('[data-role="study"][aria-current=true]').waitFor();
+  await page.locator('[data-role="study"]').tap();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.locator('#demo-study-focus').tap();
+  await page.waitForFunction(() => document.querySelector('.theater video').currentTime > .1);
+  await page.locator('.language').tap();
+  await page.waitForURL(base + t.alternate + '#demo-study-focus');
+  assert(await page.locator('#demo-study-focus[aria-current=true]').isVisible());
+  await page.locator('.language').tap();
+  await page.waitForURL(base + t.path + '#demo-study-focus');
+  await page.waitForFunction(() => document.querySelector('.theater video').currentTime > .1);
+  await page.route('**/assets/demo-brush.mp4', route => route.fulfill({ status: 200, contentType: 'text/html', body: 'Bad file' }));
+  await page.locator('#demo-study-brush').tap();
+  await page.locator('.theater .error a[href="#manual"]').waitFor();
+  await page.locator('#demo-study-focus').tap();
+  await page.locator('#demo-study-focus[aria-current=true]').waitFor();
+  await page.waitForFunction(() => document.querySelector('.theater.playing'));
   await page.route('**/assets/workflow.mp4', route => route.fulfill({ status: 200, contentType: 'text/html', body: 'Bad file' }));
   await page.locator('.demo').tap();
   await page.getByRole('alert').waitFor();
@@ -147,7 +237,7 @@ async function touch(browser, t) {
   await page.getByRole('button', { name: t.close }).tap();
   assert(!await page.getByRole('dialog').isVisible());
   await page.close();
-  console.log(t.lang, 'touch navigation, pin preview, demo error and accessible fallback OK');
+  console.log(t.lang, 'touch navigation, deep-linked lesson, demo error and accessible fallback OK');
 }
 
 let browser;
@@ -162,6 +252,7 @@ try {
     await touch(browser, t);
     const basic = await visit(browser, t, { javaScriptEnabled: false, viewport: { width: 320, height: 720 } });
     assert(await basic.getByRole('navigation').isVisible());
+    assert.equal(await basic.locator('.lesson:visible').count(), 24);
     assert(await basic.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await basic.locator('summary').first().click();
     assert(await basic.locator('details[open]').count());

@@ -6,7 +6,7 @@ import { build, headers } from './build.mjs';
 const types = {
   '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
-  '.jpg': 'image/jpeg', '.mp4': 'video/mp4',
+  '.png': 'image/png', '.mp4': 'video/mp4',
 };
 
 export function previewServer(files) {

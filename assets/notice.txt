@@ -3,8 +3,11 @@ Otter desktop project assets only / 仅适用于下列 Otter 桌面项目素材
 Source: https://github.com/aiaimimi0920/Otter
 otter.svg     native/assets/branding/otter-icon.svg (v0.3.9)
 workflow.mp4  docs/assets/otter-intro.mp4 (v0.3.9, silent web transcode)
-sky.jpg       star-sheet from docs/assets/otter-workflow-demo.zip
-              (archive/webview-main, a6da8a2916f63cdf1e40dd532aefbdb8729ce2a7)
+demo-*.mp4    Otter internal-0.3.9.4 native window captures (retimed, silent, demo data).
+              Otter 内测版窗口逐帧采集，使用示例数据，画面可能与公开下载版不同。
+
+Separate artwork / 独立美术素材：lakeside.png — Otter · 水獭娘, Lakeside.png.
+The license below does not assign rights to the mascot artwork, including its use in demos.
 
 The following notice is from Otter. It does not license the NOtterWeb site.
 

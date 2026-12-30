@@ -2,22 +2,72 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { build, headers } from '../scripts/build.mjs';
+import { groups, handbook, roles } from '../src/handbook.mjs';
+import { playlists } from '../src/demos.mjs';
 import { previewServer } from '../scripts/serve.mjs';
 import { checksum, docs, languages, origin, release, repo, zip } from '../src/content.mjs';
 import { origin as permittedOrigin, prepare, verifySite } from '../.sba/assets.mjs';
 
 const files = await build();
 const text = key => files.get(key).toString();
+const clips = 'brush chart circle cover feedback focus lake measure review ruler sketch spot stamp'.split(' ');
 
 test('build is deterministic, only includes public files and rejects arbitrary revision data', async () => {
-  assert.deepEqual([...files.keys()].sort(), ['/404.html', '/_headers', '/assets/notice.txt', '/assets/otter.svg',
-    '/assets/site.css', '/assets/site.js', '/assets/sky.jpg', '/assets/workflow.mp4', '/en/index.html', '/health.json', '/index.html']);
+  assert.deepEqual([...files.keys()].sort(), ['/404.html', '/_headers', ...clips.map(id => `/assets/demo-${id}.mp4`),
+    '/assets/lakeside.png', '/assets/notice.txt', '/assets/otter.svg',
+    '/assets/site.css', '/assets/site.js', '/assets/workflow.mp4', '/en/index.html', '/health.json', '/index.html']);
   const second = await build();
   for (const [key, data] of files) assert(data.equals(second.get(key)), key);
   await assert.rejects(build({ revision: '../private' }), /Invalid revision/);
   assert.equal(JSON.parse(text('/health.json')).revision, 'local');
   assert.equal(files.get('/assets/workflow.mp4').toString('ascii', 4, 8), 'ftyp');
-  assert.equal(files.get('/assets/sky.jpg').readUInt16BE(0), 0xffd8);
+  const lake = files.get('/assets/lakeside.png');
+  assert.equal(lake.readUInt32BE(0), 0x89504e47);
+  assert.deepEqual([lake.readUInt32BE(16), lake.readUInt32BE(20)], [1920, 1200]);
+});
+
+test('role playlists use local native clips and provide text alternatives in both languages', () => {
+  assert.deepEqual(Object.keys(playlists), roles.map(([id]) => id));
+  assert.deepEqual(new Set(Object.values(playlists).flat().map(([id]) => id)), new Set(clips));
+  for (const [role, list] of Object.entries(playlists)) {
+    assert.equal(list.length, 6);
+    assert.equal(new Set(list.map(([id]) => id)).size, 6);
+    for (const [id, zh, en] of list) {
+      const mp4 = files.get(`/assets/demo-${id}.mp4`);
+      assert.equal(mp4.toString('ascii', 4, 8), 'ftyp');
+      assert(mp4.length < 512 * 1024 && mp4.indexOf('moov') < mp4.indexOf('mdat'));
+      for (const t of languages) {
+        const html = text(`${t.path}index.html`);
+        assert(html.includes(`id="demo-${role}-${id}"`));
+        assert(html.includes(t.lang === 'en' ? en : zh));
+        assert.match(html, new RegExp(`demo-${id}.mp4" data-description="[^"]+"`));
+      }
+    }
+  }
+});
+
+test('four roles have six distinct bilingual guides each and retain all 18 original topics', () => {
+  const ids = groups.flatMap(group => group.slice(2));
+  assert.deepEqual(ids.sort(), Object.keys(handbook).sort());
+  assert.equal(roles.length, 4);
+  for (const [,,, ...topics] of roles) {
+    assert.equal(topics.length, 6);
+    assert.equal(new Set(topics).size, 6);
+  }
+  const tasks = roles.flatMap(role => role.slice(3));
+  assert.deepEqual(new Set(tasks), new Set('feedback scroll cover ocr reference pages ruler palette contrast freeze record live tutorial bubble stamp gif stitch style'.split(' ')));
+  for (const id of ids) {
+    assert.equal(handbook[id].length, 2);
+    for (const [title, goal, steps, tip] of handbook[id]) {
+      assert(title && goal && steps.length && steps.every(Boolean));
+      if (tasks.includes(id)) assert(steps.length === 3 && tip);
+    }
+  }
+  for (const t of languages) {
+    const html = text(`${t.path}index.html`);
+    assert.doesNotMatch(html, /data-effect|id="release"|undefined/);
+    for (const id of ids) assert(html.includes(`id="help-${id}"`));
+  }
 });
 
 test('both locales use the sole target host, local resources, real anchors and pinned Otter links', () => {

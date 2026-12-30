@@ -7,7 +7,7 @@ export const origin = 'https://otter.aiaimimi.com';
 export const routing = { html_handling: 'auto-trailing-slash', not_found_handling: '404-page' };
 const types = {
   '.html': 'text/html', '.json': 'application/json', '.txt': 'text/plain', '.css': 'text/css',
-  '.js': 'text/javascript', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4',
+  '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4',
 };
 const pages = { '/index.html': '/', '/en/index.html': '/en/', '/404.html': '/notterweb-sba-missing' };
 

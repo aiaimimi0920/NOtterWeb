@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "notterweb",
   "name": "Otter Web",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "entrypoint": "entry.mjs",
   "runtime": {
     "runner": "ubuntu-24.04",

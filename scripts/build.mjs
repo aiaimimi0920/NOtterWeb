@@ -2,11 +2,12 @@ import { lstat, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { languages } from '../src/content.mjs';
+import { demoAssets } from '../src/demos.mjs';
 import { notFound, render } from '../src/page.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
-const assets = ['otter.svg', 'sky.jpg', 'workflow.mp4', 'site.js', 'notice.txt'];
-const css = ['base', 'hero', 'sections'];
+const assets = ['otter.svg', 'lakeside.png', 'workflow.mp4', 'site.js', 'notice.txt', ...demoAssets];
+const css = ['base', 'hero', 'sections', 'guide', 'theater'];
 export const headers = {
   'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
   'X-Content-Type-Options': 'nosniff',

@@ -1,9 +1,9 @@
 :root {
   color-scheme: light;
-  --ink: #101c26;
-  --text: #4f5f6b;
-  --green: #007e55;
-  --accent: #009865;
+  --ink: #172f29;
+  --text: #495f5a;
+  --green: #11674e;
+  --accent: #138463;
   --line: #dfe7e6;
   --gutter: clamp(24px, 6.4vw, 110px);
   font: 100%/1.65 "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
