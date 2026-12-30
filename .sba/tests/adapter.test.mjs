@@ -40,6 +40,31 @@ test('update checks the active release, keeps a non-routed copy and never rebind
   assert(!f.writes.some(path => path.includes('/domains')));
 });
 
+test('repair preserves the authenticated parent and binds only an unused hostname', async () => {
+  const f = fixture('repair');
+  const { checks } = await f.run();
+  assert.deepEqual(checks.map(c => c.id), ['repair-completed', 'data-preserved', 'unchanged-resources-verified', 'service-ready']);
+  assert.ok(checks.every(c => c.passed));
+  assert.equal(f.state.versions.length, 2);
+  assert.ok(!f.writes.includes('/workers'));
+  assert.equal(f.writes.at(-1), '/scripts/prod-notterweb/domains/records');
+  for (const change of [
+    x => { x.request.previous = request('deploy'); },
+    x => { x.request.context.errorCode = 'OTHER'; },
+    x => { x.state.versions[0].bindings = null; },
+    x => { x.state.versions[0].bindings = [{ type: 'secret_text' }]; },
+    x => { x.state.versions[0].assets.config.run_worker_first = true; },
+    x => { x.state.versions[0].modules[0].content_base64 = 'drift'; },
+    x => { x.state.dns.push({ type: 'TXT' }); },
+    x => { x.state.bindings.push({ service: 'prod-notterweb' }); },
+  ]) {
+    const other = fixture('repair');
+    change(other);
+    await assert.rejects(other.run());
+    assert.deepEqual(other.writes, []);
+  }
+});
+
 test('verify is tokenless and checks all bytes, both directories and the 404 page', async () => {
   const f = fixture('verify');
   await f.run();
@@ -171,6 +196,7 @@ test('optional SpringBok contract: generated targets, real SDK checkpoints and f
   }
   for (const [action, expected, effects, intercept] of [
     ['deploy', 'succeeded', 'COMMITTED'], ['update', 'succeeded', 'COMMITTED'], ['verify', 'succeeded', 'NONE'],
+    ['repair', 'succeeded', 'COMMITTED'],
     ['deploy', 'failed', 'NONE', ({ path }) => path.startsWith('/zones?') ? new Response('', { status: 403 }) : null],
     ['deploy', 'unknown', 'POSSIBLE', ({ path }) => path.endsWith('deploy=true') ? new Response('mock', { status: 502 }) : null],
     ['update', 'unknown', 'POSSIBLE', ({ path, state, ok }) => state.versions.length === 3 && path.includes('/versions/latest?include') ? ok({}) : null],

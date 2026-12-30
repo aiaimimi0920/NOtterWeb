@@ -107,7 +107,9 @@ export async function version(api, id, expected, note, latest = false) {
   const data = await api(`/workers/${id}/versions/${latest ? 'latest' : expected}?include=modules`);
   const module = data.modules?.[0];
   const config = data.assets?.config;
-  requireThat(data.id === expected && data.annotations?.['workers/message'] === note && empty(data.bindings) &&
+  requireThat(data.id === expected && data.annotations?.['workers/message'] === note &&
+    // Cloudflare omits an empty bindings list for assets-only versions.
+    (!Object.hasOwn(data, 'bindings') || empty(data.bindings)) && (config?.run_worker_first === undefined || config.run_worker_first === false) &&
     !data.main_module && empty(data.urls) && !Object.keys(data.env ?? {}).length && !Object.keys(data.exports ?? {}).length &&
     Array.isArray(data.modules) && data.modules.length === 1 &&
     module.name === '_headers' && module.content_type === 'text/plain' && typeof module.content_base64 === 'string' &&

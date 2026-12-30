@@ -39,6 +39,16 @@ export function fixture(action, intercept = () => {}) {
     versions: action === 'update' ? [first] : [], live: action === 'update' ? id(1) : null,
     release: action === 'update' ? old : current, pending: new Map(), files: files(),
   };
+  if (action === 'repair') {
+    input.previous = old;
+    input.context = { repairId: 'finish-install', errorCode: 'SDK_WRITE_UNCONFIRMED',
+      parentTaskId: 'dc-' + '8'.repeat(32), parentRunId: 42, requestDigest: 'a'.repeat(64), resultDigest: 'c'.repeat(64) };
+    delete first.bindings;
+    state.row = { ...installed, deployed_on: '2026-01-01' };
+    state.versions = [structuredClone(first)];
+    state.live = first.id;
+    state.release = old;
+  }
   const ok = result => Response.json({ success: true, result, errors: [] });
   async function fetch(url, init) {
     assert.equal(init.redirect, 'error');
