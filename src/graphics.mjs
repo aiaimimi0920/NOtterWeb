@@ -1,4 +1,10 @@
 const shapes = {
+  ruler: '<path d="m3 16 13-13 5 5-13 13zM6 13l2 2m1-5 3 3m0-6 2 2m1-5 3 3"/>',
+  stack: '<path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+  scroll: '<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 8l3-3 3 3m-6 8 3 3 3-3M12 5v14"/>',
+  download: '<path d="M4 15v4q0 2 2 2h12q2 0 2-2v-4M12 3v12m-5-5 5 5 5-5"/>',
+  live: '<rect x="2" y="3" width="20" height="15" rx="3"/><path d="M9 22h6M6 11h3l2-4 3 7 2-3h2"/>',
+  share: '<circle cx="5" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8 11 7-5M8 13l7 5"/>',
   pause: '<circle cx="12" cy="12" r="9.5"/><path d="M10 9v6m4-6v6" stroke-width="2.5"/>',
   replay: '<path d="M4 11a8 8 0 1 1 2 6M4 4v7h7"/>',
   office: '<rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V5q0-2 2-2h4q2 0 2 2v2M2 12q10 4 20 0M12 13v3"/>',

@@ -1,9 +1,10 @@
 :root {
   color-scheme: light;
-  --ink: #172f29;
-  --text: #495f5a;
-  --green: #11674e;
-  --accent: #138463;
+  --ink: #142e26;
+  --text: #51645d;
+  --green: #087452;
+  --accent: #129567;
+  --foam: #f3f9f6;
   --line: #dfe7e6;
   --gutter: clamp(24px, 6.4vw, 110px);
   font: 100%/1.65 "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
@@ -28,16 +29,16 @@ h1, h2, h3, .brand { font-family: "Segoe UI Variable Display", "Segoe UI", -appl
 h2 { font-size: clamp(30px, 2.7vw, 42px); line-height: 1.3; letter-spacing: -.04em; }
 h3 { font-size: 20px; letter-spacing: -.018em; line-height: 1.45; }
 p { color: var(--text); overflow-wrap: anywhere; text-wrap: pretty; }
-.wrap { width: min(1200px, 100% - 2 * var(--gutter)); margin-inline: auto; }
-.skip { position: fixed; z-index: 20; top: -100px; left: 12px; padding: 8px 16px; background: white; }
-.skip:focus { top: 12px; }
-header { position: relative; z-index: 3; background: #fff; border-bottom: 1px solid #e8efed; }
+.wrap { width: min(1120px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+.skip { position: fixed; z-index: 20; top: 12px; left: 12px; padding: 8px 16px; background: white; }
+.skip:not(:focus) { clip-path: inset(100%); }
+header { position: relative; z-index: 3; background: #fff; }
 .bar, nav, .actions, .brand, .actions a, footer, footer div { display: flex; align-items: center; }
-.bar { min-height: 78px; justify-content: space-between; position: relative; }
+.bar { min-height: 80px; justify-content: space-between; position: relative; }
 .brand { font: 750 29px/1 "Segoe UI Variable Display", "Segoe UI", Arial, sans-serif; letter-spacing: -.055em; color: var(--ink); }
 .brand img { margin-inline: -10px 0; }
-nav { gap: clamp(24px, 3.4vw, 52px); margin-left: 5%; }
-nav a, .actions a { font-size: 15px; font-weight: 550; padding-block: 10px; color: #273442; }
+nav { gap: clamp(24px, 3.4vw, 52px); }
+nav a, .actions a { font-size: 15px; font-weight: 500; padding-block: 10px; color: #344b42; }
 .actions { gap: 22px; }
 .actions a { gap: 8px; }
 .actions .source { position: relative; padding-left: 22px; gap: 7px; font-weight: 600; }

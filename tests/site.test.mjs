@@ -3,7 +3,8 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import { build, headers } from '../scripts/build.mjs';
 import { groups, handbook, roles } from '../src/handbook.mjs';
-import { playlists } from '../src/demos.mjs';
+import { playlists, legacy, kind } from '../src/demos.mjs';
+import { explorer, sampleAssets } from '../src/explore.mjs';
 import { previewServer } from '../scripts/serve.mjs';
 import { checksum, docs, languages, origin, release, repo, zip } from '../src/content.mjs';
 import { origin as permittedOrigin, prepare, verifySite } from '../.sba/assets.mjs';
@@ -15,6 +16,7 @@ const clips = 'brush chart circle cover feedback focus lake measure review ruler
 test('build is deterministic, only includes public files and rejects arbitrary revision data', async () => {
   assert.deepEqual([...files.keys()].sort(), ['/404.html', '/_headers', ...clips.map(id => `/assets/demo-${id}.mp4`),
     '/assets/lakeside.png', '/assets/notice.txt', '/assets/otter.svg',
+    ...sampleAssets.map(name => `/assets/${name}`).sort(),
     '/assets/site.css', '/assets/site.js', '/assets/workflow.mp4', '/en/index.html', '/health.json', '/index.html']);
   const second = await build();
   for (const [key, data] of files) assert(data.equals(second.get(key)), key);
@@ -28,8 +30,8 @@ test('build is deterministic, only includes public files and rejects arbitrary r
 
 test('role playlists use local native clips and provide text alternatives in both languages', () => {
   assert.deepEqual(Object.keys(playlists), roles.map(([id]) => id));
-  assert.deepEqual(new Set(Object.values(playlists).flat().map(([id]) => id)), new Set(clips));
-  for (const [role, list] of Object.entries(playlists)) {
+  assert.deepEqual(new Set(Object.values(legacy).flat().map(([id]) => id)), new Set(clips));
+  for (const [role, list] of Object.entries(legacy)) {
     assert.equal(list.length, 6);
     assert.equal(new Set(list.map(([id]) => id)).size, 6);
     for (const [id, zh, en] of list) {
@@ -39,9 +41,30 @@ test('role playlists use local native clips and provide text alternatives in bot
       for (const t of languages) {
         const html = text(`${t.path}index.html`);
         assert(html.includes(`id="demo-${role}-${id}"`));
-        assert(html.includes(t.lang === 'en' ? en : zh));
+        const task = playlists[role].find(item => item[0] === id) ?? [id,zh,en];
+        assert(html.includes(task[t.lang === 'en' ? 2 : 1]));
         assert.match(html, new RegExp(`demo-${id}.mp4" data-description="[^"]+"`));
       }
+    }
+  }
+});
+
+test('six feature views and four role paths point to the intended example and handbook entry', () => {
+  assert.equal(explorer.length, 6);
+  assert.equal(groups.length, 12);
+  assert.equal(Object.keys(handbook).length, 63);
+  for (const name of sampleAssets) assert.equal(files.get(`/assets/${name}`).readUInt32BE(0), 0x89504e47);
+  for (const t of languages) {
+    const html = text(`${t.path}index.html`);
+    const check = (anchor, id, topic) => {
+      assert(handbook[topic]);
+      assert.match(html, new RegExp(`id="${anchor}"[^>]+data-task="${id}" data-topic="${topic}" data-kind="${kind(id)}"`));
+      if (kind(id) === 'sample') assert(html.includes(`<template id="sample-${id}">`));
+    };
+    for (const [id,, sample, topics] of explorer) check(`show-${id}`, sample, topics[0]);
+    for (const [role, list] of Object.entries(playlists)) {
+      assert.equal(new Set(list.map(([id]) => id)).size, 6);
+      for (const [id,,, topic] of list) check(`demo-${role}-${id}`, id, topic);
     }
   }
 });
@@ -54,8 +77,8 @@ test('four roles have six distinct bilingual guides each and retain all 18 origi
     assert.equal(topics.length, 6);
     assert.equal(new Set(topics).size, 6);
   }
-  const tasks = roles.flatMap(role => role.slice(3));
-  assert.deepEqual(new Set(tasks), new Set('feedback scroll cover ocr reference pages ruler palette contrast freeze record live tutorial bubble stamp gif stitch style'.split(' ')));
+  const tasks = 'feedback scroll cover ocr reference pages ruler palette contrast freeze record live tutorial bubble stamp gif stitch style'.split(' ');
+  for (const topic of tasks) assert(ids.includes(topic));
   for (const id of ids) {
     assert.equal(handbook[id].length, 2);
     for (const [title, goal, steps, tip] of handbook[id]) {

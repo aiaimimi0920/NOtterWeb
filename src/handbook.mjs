@@ -1,20 +1,26 @@
 // Task IDs are also stable anchors shared by the two languages and both entry points.
 // Controls follow the desktop tag in content.mjs, not the development branch.
+import { extra } from './topics.mjs';
 export const roles = [
-  ['office', '日常办公', 'Office', 'feedback', 'scroll', 'cover', 'ocr', 'stamp', 'stitch'],
-  ['study', '学习与教学', 'Study & Teaching', 'ocr', 'reference', 'pages', 'tutorial', 'bubble', 'stamp'],
-  ['pen', '设计与创作', 'Design & Creation', 'ruler', 'palette', 'contrast', 'gif', 'stitch', 'style'],
-  ['code', '开发与测试', 'Dev & QA', 'freeze', 'record', 'live', 'ruler', 'cover', 'gif'],
+  ['office', '日常办公', 'Office', 'feedback', 'reference', 'ocr', 'scroll', 'cover', 'stitch'],
+  ['study', '学习与教学', 'Study & teaching', 'tutorial', 'ocr', 'brush', 'stamp', 'focus', 'pages'],
+  ['pen', '设计与创作', 'Design & creation', 'compare', 'ruler', 'palette', 'contrast', 'retouch', 'style'],
+  ['code', '开发与测试', 'Dev & QA', 'gif', 'live', 'precision', 'feedback', 'angle', 'path'],
 ];
 
 export const groups = [
-  ['基础与截图', 'First capture', 'setup', 'region', 'freeze', 'precision', 'scroll'],
-  ['钉图与取字', 'Pins & text', 'reference', 'pass', 'live', 'history', 'ocr', 'codes'],
-  ['标注与修图', 'Annotate & edit', 'feedback', 'bubble', 'stamp', 'cover', 'edit', 'retouch', 'simplify'],
-  ['测量、取色与绘图', 'Measure, sample & draw', 'ruler', 'angle', 'palette', 'contrast', 'brush', 'curve'],
-  ['录屏与教程', 'Video & tutorials', 'record', 'audio', 'gif', 'board', 'tutorial'],
-  ['整理与导出', 'Compose & export', 'stitch', 'pages', 'style', 'save', 'vault', 'path'],
-  ['连接与扩展', 'Connected tools', 'translate', 'art', 'project', 'wall', 'cli'],
+  ['智能截图与选区', 'Smart capture', 'setup', 'region', 'precision', 'clean', 'repeat', 'freeze'],
+  ['滚动截图与长图', 'Scrolling capture', 'scroll', 'seams', 'pages'],
+  ['桌面钉图', 'Desktop pins', 'reference', 'edge', 'pass', 'arrange', 'frames'],
+  ['实时观察与画板', 'Live pins & boards', 'live', 'snapshot', 'board', 'present'],
+  ['离线取字与识码', 'Offline OCR & codes', 'ocr', 'silent', 'codes'],
+  ['标注与讲解', 'Annotation', 'feedback', 'stamp', 'bubble', 'focus', 'brush', 'curve'],
+  ['修图与隐私保护', 'Editing & privacy', 'cover', 'edit', 'strip', 'eraser', 'retouch', 'simplify'],
+  ['测量、配色与对比', 'Measure & compare', 'compare', 'ruler', 'angle', 'palette', 'contrast'],
+  ['录屏与动图', 'Recording & GIFs', 'record', 'audio', 'studio', 'gif', 'camera'],
+  ['分步教程', 'Step-by-step guides', 'tutorial', 'review', 'publish'],
+  ['整理、导出与设置', 'Organize & export', 'quick', 'history', 'library', 'stitch', 'style', 'watermark', 'save', 'vault', 'path', 'cli', 'settings'],
+  ['Loom 扩展与协作', 'Loom & collaboration', 'translate', 'tables', 'formula', 'art', 'project', 'wall'],
 ];
 
 // Show task names to new users but familiar feature names in the reference index.
@@ -32,6 +38,7 @@ export const featureNames = {
 
 // Title, short goal, steps, contextual note. Short references have one instruction.
 export const handbook = {
+  ...extra,
   pass: [
     ['透明度和鼠标穿透', '让钉图不挡住下面的窗口', ['在钉图上按住 Alt 滚动滚轮调节透明度。需要点击下方窗口时，结束编辑后从钉图右键菜单开启鼠标穿透。', '按 Ctrl+Alt+4 恢复鼠标输入。只想防止误移动时，用 L 锁定即可。']],
     ['Opacity and click-through', 'Work in a window underneath a pin', ['Hold Alt and scroll over a pin to change its opacity. Finish editing, then enable click-through in the pin menu to interact with the window underneath.', 'Press Ctrl+Alt+4 to restore input. To prevent accidental movement, use L to lock instead.']],

@@ -35,7 +35,39 @@ function targetOf(a) {
     (_, type, role) => `${type}-${role === 'teach' ? 'study' : 'pen'}`);
   return document.getElementById(id);
 }
-const selectClip = createPlayer(start.querySelector('.theater'));
+const english = document.documentElement.lang === 'en';
+const steps = document.querySelector('#steps');
+const explore = document.querySelector('#features');
+const modes = [...explore.querySelectorAll('[data-task]')];
+const showFeature = createDisplay(explore);
+const showTask = createDisplay(start);
+const switcher = start.querySelector('.switcher');
+const picker = switcher.querySelector('.pick-task');
+function showTasks(open) {
+  picker.setAttribute('aria-expanded', String(open));
+}
+picker.onclick = () => showTasks(picker.getAttribute('aria-expanded') !== 'true');
+small.addEventListener('change', () => showTasks(false));
+start.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && picker.getAttribute('aria-expanded') === 'true') {
+    showTasks(false);
+    picker.focus();
+  }
+});
+switcher.hidden = false;
+switcher.querySelectorAll('.step-task').forEach((button, i) => button.onclick = () => {
+  const route = start.querySelector('.route:not([hidden])');
+  const tasks = [...route.querySelectorAll('.lesson:not([data-legacy])')];
+  const index = tasks.findIndex(el => el.getAttribute('aria-current') === 'true');
+  tasks[index < 0 ? 0 : (index + (i ? 1 : -1) + tasks.length) % tasks.length].click();
+});
+function selectFeature(selected) {
+  for (const mode of modes) {
+    mode.setAttribute('aria-current', String(mode === selected));
+    document.getElementById(mode.getAttribute('aria-controls')).hidden = mode !== selected;
+  }
+  showFeature(selected);
+}
 function selectTask(target) {
   const active = target?.closest('.route') || targetOf(roles[0]);
   for (const role of roles) {
@@ -45,19 +77,109 @@ function selectTask(target) {
   }
   const tasks = active.querySelectorAll('[data-task]');
   const lesson = target?.matches('.lesson') ? target : tasks[0];
+  const current = [...tasks].filter(task => !task.hasAttribute('data-legacy'));
+  picker.setAttribute('aria-controls', active.id);
+  picker.querySelector('small').textContent = current.includes(lesson) ? `${current.indexOf(lesson) + 1}/${current.length}` : '+';
+  picker.querySelector('strong').textContent = lesson.firstElementChild.nextSibling.textContent;
+  showTasks(false);
   for (const task of tasks) {
+    if (task.hasAttribute('data-legacy')) task.hidden = task !== lesson;
     task.setAttribute('aria-current', String(task === lesson));
   }
-  selectClip(lesson);
+  showTask(lesson);
+}
+
+function prepareSample(sample) {
+  const slider = sample.querySelector('.wipe input');
+  if (slider) {
+    slider.oninput = () => {
+      slider.parentElement.style.setProperty('--cut', `${slider.value}%`);
+      slider.setAttribute('aria-valuetext', `${slider.value}% ${english ? 'original' : '原图'}`);
+    };
+    slider.oninput();
+  }
+  const pan = sample.querySelector('.pan [tabindex]');
+  if (pan) {
+    const indicator = sample.querySelector('.map i');
+    const update = () => {
+      indicator.style.height = `${100 * pan.clientHeight / pan.scrollHeight}%`;
+      indicator.style.top = `${100 * pan.scrollTop / pan.scrollHeight}%`;
+    };
+    pan.onscroll = update;
+    pan.firstElementChild.onload = update;
+    const observer = new ResizeObserver(update);
+    observer.observe(pan);
+    return () => observer.disconnect();
+  }
+  const buttons = [...sample.querySelectorAll('.picks button')];
+  const frames = sample.querySelectorAll('.frames div');
+  buttons.forEach(button => button.onclick = () => buttons.forEach((item, i) => {
+    item.setAttribute('aria-pressed', String(item === button));
+    frames[i].hidden = item !== button;
+  }));
+}
+
+function createDisplay(section) {
+  const root = section.querySelector('.display');
+  const player = root.querySelector('.theater');
+  const sample = root.querySelector('.sample');
+  const selectClip = createPlayer(player);
+  const footer = root.querySelector('.display-footer');
+  const preview = english ? 'Preview build' : '测试版示例';
+  let cleanup;
+  root.hidden = false;
+  return link => {
+    const { kind, task, topic } = link.dataset;
+    const guide = document.getElementById('help-' + topic);
+    cleanup?.();
+    cleanup = null;
+    function setFooter(written) {
+      if (!footer) return;
+      const link = footer.querySelector('a');
+      link.setAttribute('href', '#' + guide.id);
+      const canPreview = !written && steps.showModal;
+      if (canPreview) link.setAttribute('aria-haspopup', 'dialog');
+      else link.removeAttribute('aria-haspopup');
+      link.querySelector('b').textContent = canPreview ? (english ? 'View steps' : '查看步骤') : (english ? 'Open in manual' : '在手册中打开');
+      footer.querySelector('span').textContent = written ? (english ? 'Instructions' : '操作步骤') : preview;
+    }
+    if (kind !== 'steps') setFooter(false);
+    sample.replaceChildren();
+    sample.hidden = kind === 'video';
+    player.hidden = !sample.hidden;
+    selectClip(sample.hidden ? link : null);
+    const instructions = () => {
+      const title = document.createElement('h3');
+      title.textContent = guide.dataset.taskTitle;
+      sample.replaceChildren(title, guide.querySelector('.answer').cloneNode(true));
+      setFooter(true);
+    };
+    if (kind === 'sample') {
+      sample.append(document.getElementById('sample-' + task).content.cloneNode(true));
+      cleanup = prepareSample(sample);
+      for (const img of sample.querySelectorAll('img')) img.onerror = () => {
+        if (!sample.contains(img)) return;
+        cleanup?.();
+        instructions();
+      };
+    } else if (kind === 'steps') instructions();
+    if (!footer) {
+      const caption = root.querySelector('figcaption, .clip-description');
+      caption.dataset.source = preview;
+    }
+  };
 }
 
 const search = document.querySelector('.search');
 const field = search.querySelector('input');
 const clear = search.querySelector('button');
 const results = document.querySelector('.results');
-const normalize = text => text.toLowerCase().replace(/[\s+＋]/g, '');
+const normalize = text => text.toLowerCase().replace(/[\s+＋/]/g, '');
+const filters = document.querySelector('.filters');
+const chapters = [...document.querySelectorAll('.chapter')];
+let category = chapters[0];
 const topics = [...document.querySelectorAll('.chapter details')].map(el => ({
-  el, text: normalize(el.parentElement.querySelector('h3').textContent + el.dataset.taskTitle + el.textContent),
+  el, text: normalize(el.dataset.alias + el.parentElement.querySelector('h3').textContent + el.dataset.taskTitle + el.textContent),
 }));
 function filter() {
   const q = normalize(field.value);
@@ -66,24 +188,55 @@ function filter() {
     el.hidden = !text.includes(q);
     if (!el.hidden) count++;
   }
-  for (const group of document.querySelectorAll('.chapter')) {
-    group.hidden = Boolean(q) && !group.querySelector('details:not([hidden])');
+  for (const group of chapters) {
+    group.hidden = q ? !group.querySelector('details:not([hidden])') : Boolean(category && category !== group);
+    group.querySelector('h3').hidden = !q && Boolean(category);
   }
+  filters.value = category?.id ?? 'all';
+  filters.hidden = Boolean(q);
+  document.querySelector('.keys').hidden = Boolean(q);
   clear.hidden = !field.value;
   results.textContent = !q ? '' : count ? `${count} ${results.dataset.unit}` : results.dataset.empty;
 }
 search.hidden = false;
+filters.addEventListener('change', () => {
+  category = chapters.find(group => group.id === filters.value) ?? null;
+  filter();
+});
 field.addEventListener('input', filter);
 clear.addEventListener('click', () => { field.value = ''; filter(); field.focus(); });
 
+if (steps.showModal) {
+  for (const link of explore.querySelectorAll('.topics a')) link.setAttribute('aria-haspopup', 'dialog');
+  steps.querySelector('a').addEventListener('click', event => {
+    if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) steps.close();
+  });
+}
+function previewGuide(guide) {
+  const badge = guide.querySelector('summary small');
+  steps.querySelector('.steps-bar span').textContent = badge?.textContent ?? guide.closest('.chapter').querySelector('h3').textContent;
+  steps.querySelector('h2').textContent = guide.dataset.taskTitle;
+  const content = guide.querySelectorAll('.answer > :is(p,ol)');
+  steps.querySelector('.answer').replaceChildren(...[...content].map(node => node.cloneNode(true)));
+  steps.querySelector('a').setAttribute('href', '#' + guide.id);
+  steps.showModal();
+  steps.scrollTop = 0;
+  document.dispatchEvent(new Event('tourchange'));
+}
+
 function followLink() {
+  if (steps.open) steps.close();
   const anchor = targetOf(location);
-  const target = anchor?.closest('#manual details') || anchor;
-  language.hash = target?.matches('section,.lesson,.route,#manual details') ? target.id : '';
-  if (target?.matches('.lesson,.route')) {
+  const target = anchor?.closest('.chapter details') || anchor;
+  language.hash = target?.matches('section,.lesson,.route,.chapter details,.modes a') ? target.id : '';
+  if (modes.includes(target)) {
+    selectFeature(target);
+    explore.scrollIntoView();
+  } else if (target?.matches('.lesson,.route')) {
     selectTask(target);
     start.scrollIntoView();
-  } else if (target?.matches('#manual details')) {
+  } else if (target?.matches('.chapter details')) {
+    category = target.closest('.chapter');
     field.value = '';
     filter();
     target.open = true;
@@ -91,22 +244,46 @@ function followLink() {
     target.scrollIntoView();
   }
 }
-selectTask(targetOf(location));
+const initial = targetOf(location);
+if (!initial?.matches('.lesson,.route')) selectTask(null);
+if (!modes.includes(initial)) selectFeature(modes[0]);
 filter();
 followLink();
+// The initial fragment scroll can land on a task rather than the player.
+// Re-align after that native scroll, but leave back/forward restoration alone.
+if (initial?.matches('.lesson,.route,.modes a')) {
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) return;
+    requestAnimationFrame(() => {
+      if (targetOf(location) === initial) initial.closest('section').scrollIntoView({ behavior: 'instant' });
+    });
+  }, { once: true });
+}
 window.addEventListener('hashchange', followLink);
-start.addEventListener('click', event => {
+document.addEventListener('click', event => {
   const link = event.target.closest('a');
   if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  if (link.matches('[data-role],[data-task]')) {
+  if (link.matches('.topics a[aria-haspopup], .display-footer a[aria-haspopup]')) {
+    event.preventDefault();
+    previewGuide(targetOf(link));
+  } else if (link.matches('[data-role],[data-task]')) {
     event.preventDefault();
     const target = link.matches('[data-task]') ? link : targetOf(link);
-    selectTask(target);
+    if (modes.includes(link)) selectFeature(link);
+    else {
+      selectTask(target);
+      if (small.matches && link.matches('.lesson') && event.isTrusted) {
+        picker.focus({ preventScroll: true });
+        switcher.scrollIntoView({ block: 'nearest' });
+      }
+    }
     history.replaceState(null, '', '#' + target.id);
     language.hash = target.id;
-  } else if (link.hash === location.hash) {
-    event.preventDefault();
-    followLink();
+  } else if (link.hash && link.hash === location.hash && link.getAttribute('href').startsWith('#')) {
+    if (targetOf(link)?.matches('.lesson,.route,.chapter details,.modes a')) {
+      event.preventDefault();
+      followLink();
+    }
   }
 });
 
@@ -128,7 +305,6 @@ function createPlayer(root) {
   const playLabel = toggle.ariaLabel;
   const enterLabel = enlarge.ariaLabel;
   let selected, request, visible = false, wantsPlay = false;
-  root.hidden = false;
   function controls(ready) {
     for (const el of [toggle, seek, find('.replay'), ...stages]) el.disabled = !ready;
   }
@@ -147,7 +323,7 @@ function createPlayer(root) {
     toggle.ariaLabel = media.paused ? playLabel : toggle.dataset.pause;
   }
   async function sync() {
-    if (!visible || document.hidden || !selected) return media.pause();
+    if (!visible || document.hidden || !selected || document.querySelector('dialog[open]')) return media.pause();
     if (!request) {
       request = new AbortController();
       const { signal } = request;
@@ -199,6 +375,7 @@ function createPlayer(root) {
   });
   reduced.addEventListener('change', () => { if (reduced.matches) { wantsPlay = false; sync(); } });
   document.addEventListener('visibilitychange', sync);
+  document.addEventListener('tourchange', sync);
   new IntersectionObserver(([entry]) => {
     visible = entry.intersectionRatio >= .25;
     sync();
@@ -213,8 +390,9 @@ function createPlayer(root) {
     if (media.src) URL.revokeObjectURL(media.src);
     media.removeAttribute('src');
     media.load();
+    if (!lesson) return;
     media.ariaLabel = lesson.textContent.trim();
-    find('#clip-description').textContent = lesson.dataset.description;
+    find('.clip-description').textContent = lesson.dataset.description;
     find('.error').hidden = true;
     find('.loading').hidden = false;
     controls(false);
@@ -223,8 +401,19 @@ function createPlayer(root) {
   };
 }
 
+for (const modal of document.querySelectorAll('dialog')) {
+  modal.querySelector('button').addEventListener('click', () => modal.close());
+  modal.addEventListener('click', event => {
+    if (event.target !== modal) return;
+    const box = modal.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) modal.close();
+  });
+  modal.addEventListener('close', () => document.dispatchEvent(new Event('tourchange')));
+}
+
 const demo = document.querySelector('.demo');
-const dialog = document.querySelector('dialog');
+const dialog = document.querySelector('#tour');
 const video = dialog.querySelector('video');
 const loading = dialog.querySelector('[role="status"]');
 const failure = dialog.querySelector('.error');
@@ -238,6 +427,7 @@ if (dialog.showModal && video.canPlayType('video/mp4')) {
     failure.hidden = true;
     loading.hidden = false;
     dialog.showModal();
+    document.dispatchEvent(new Event('tourchange'));
     request = new AbortController();
     const { signal } = request;
     try {
@@ -251,13 +441,6 @@ if (dialog.showModal && video.canPlayType('video/mp4')) {
     } finally {
       if (!signal.aborted) loading.hidden = true;
     }
-  });
-  dialog.querySelector('button').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right ||
-        event.clientY < box.top || event.clientY > box.bottom) dialog.close();
   });
   dialog.addEventListener('close', () => {
     request.abort();

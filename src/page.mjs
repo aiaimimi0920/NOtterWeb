@@ -1,6 +1,7 @@
 import { checksum, docs, languages, origin, release, repo, tag, zip } from './content.mjs';
 import { icon } from './graphics.mjs';
 import { quickStart, manual } from './guide.mjs';
+import { features, samples } from './explore.mjs';
 
 const anchors = ['features', 'start', 'manual', 'faq'];
 const brand = `<span class="brand"><img src="/assets/otter.svg" width="52" height="52" alt="">Otter</span>`;
@@ -15,42 +16,33 @@ function header(t) {
       </nav>
       <div class="actions">
         <a class="language" href="${other.path}" hreflang="${other.lang}" title="${t.switchLanguage}">${icon('globe')}<span lang="${other.lang}">${t.other}</span></a>
-        <a class="source" href="${repo}" aria-label="Otter · GitHub">${icon('github')}<span>GitHub</span>${icon('external')}</a>
+        <a class="source" href="${repo}" aria-label="Otter · GitHub">${icon('github')}</a>
         <button id="menu" type="button" aria-controls="navigation" aria-expanded="false" aria-label="${t.menu}" hidden>${icon('menu')}${icon('close')}</button>
       </div>
     </div></header>`;
 }
 
 function hero(t) {
-  return `<div class="hero"><img class="lake" src="/assets/lakeside.png" width="1920" height="1200" alt="${t.artwork}" fetchpriority="high"><div class="wrap hero-layout">
+  return `<div class="hero wrap">
     <div class="hero-copy">
-      <div class="eyebrow">${icon('scan')}${t.category}</div>
       <h1>${t.heading[0]}<br><em>${t.heading[1]}</em></h1>
       <p>${t.pitch}</p>
       <div class="buttons">
         <a class="button primary" href="${zip}">${icon('windows')}${t.download}</a>
-        <a class="button secondary" href="#start">${t.startTitle}${icon('down')}</a>
+        <a class="button secondary" href="#start">${t.startTitle}${icon('arrow')}</a>
       </div>
-      <div class="platform">Windows 10 / 11 x64 <b>·</b> ${t.portable} <b>·</b> <a href="${zip}.sha256">SHA-256</a></div>
+      <div class="platform">Windows 10 / 11 x64 · ${t.portable} · <a href="${zip}.sha256">SHA-256</a></div>
     </div>
-  </div></div>`;
-}
-
-function features(t) {
-  return `<section id="features" class="wrap section" aria-labelledby="features-title">
-    <h2 id="features-title">${t.featuresTitle}</h2>
-    <div class="features">
-      ${t.features.map(([title, body], i) => `<article>
-        <span class="symbol">${icon(['scan', 'pin', 'ocr', 'camera'][i])}</span>
-        <h3><a href="#help-${['region','reference','ocr','record'][i]}">${title}${icon('next')}</a></h3><p>${body}</p>
-      </article>`).join('')}
-    </div>
-    <a class="text-link demo" href="/assets/workflow.mp4">${icon('play')}${t.watch}</a>
-  </section>`;
+    <a class="capture-frame demo" href="/assets/workflow.mp4" aria-label="${t.watch}" aria-describedby="duration">
+      <img class="lake" src="/assets/lakeside.png" width="1920" height="1200" alt="${t.artwork}" fetchpriority="high">
+      <span aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="tour-label">${icon('play')}<b>${t.watch}</b><small id="duration">1:44</small></span>
+    </a>
+  </div>`;
 }
 
 function shortcuts(t) {
-  const keys = ['1', 'Shift+1', '2', '3', 'E', '4', 'C', 'S'];
+  const keys = ['1', 'H', '2', '3', 'E', '4', 'C', 'S'];
   return `<aside class="shortcuts" aria-labelledby="keys-title">
       <h3 id="keys-title">${icon('keyboard')}${t.keyTitle}</h3>
     ${[t.global, t.focused].map((context, idx) => `
@@ -64,18 +56,18 @@ function shortcuts(t) {
 
 function faq(t) {
   return `<section id="faq" class="section" aria-labelledby="faq-title">
-    <div class="wrap"><h2 id="faq-title">${t.faqTitle}</h2>
+    <div class="wrap reference-grid"><h2 id="faq-title">${t.faqTitle}</h2><div>
       ${t.faq.map(([question, answer], i) => `<details>
         <summary>${question}${icon('plus')}</summary>
         <p>${answer}</p>
         ${i === 1 ? `<code>SHA-256: ${checksum}</code>` : ''}
       </details>`).join('')}
-    </div>
+    </div></div>
   </section>`;
 }
 
 function video(t, guide) {
-  return `<dialog aria-labelledby="video-title">
+  return `<dialog id="tour" aria-labelledby="video-title">
     <div class="video-bar"><h2 id="video-title">${t.video}</h2>
       <button type="button" aria-label="${t.close}" autofocus>${icon('close')}</button>
     </div>
@@ -108,10 +100,14 @@ export function render(t) {
   ${header(t)}
   <main id="main">
     ${hero(t)}
-    ${quickStart(t)}
     ${features(t)}
+    ${quickStart(t)}
     ${manual(t, shortcuts(t))}
     ${faq(t)}
+    <section class="download-cta wrap"><div><h2>${t.lang === 'en' ? 'Take your first capture' : '从第一张截图开始'}</h2>
+      <p>Windows 10 / 11 x64 · ${tag} · ${t.portable}</p></div>
+      <div><a class="button primary" href="${zip}">${icon('windows')}${t.download}</a>
+      <a class="text-link" href="#help-setup">${t.lang === 'en' ? 'Setup guide' : '启动指南'}${icon('next')}</a></div></section>
   </main>
   <footer class="wrap">
     <a href="#top" aria-label="Otter · ${t.top}">${brand}</a>
@@ -119,6 +115,13 @@ export function render(t) {
       <a href="${docs}/security/PRIVACY_POLICY.md">${t.privacy}</a><a href="/assets/notice.txt">${t.credits}</a></div>
   </footer>
   ${video(t, guide)}
+  <dialog id="steps" aria-labelledby="steps-title">
+    <div class="steps-bar"><span></span><button type="button" aria-label="${t.lang === 'en' ? 'Close guide' : '关闭指南'}" autofocus>${icon('close')}</button></div>
+    <h2 id="steps-title"></h2>
+    <div class="answer"></div>
+    <a class="text-link" href="#manual">${t.lang === 'en' ? 'Open in manual' : '在手册中打开'}${icon('next')}</a>
+  </dialog>
+  ${samples(t)}
 </body>
 </html>\n`;
 }

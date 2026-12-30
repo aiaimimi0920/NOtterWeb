@@ -8,7 +8,7 @@ import { build } from '../scripts/build.mjs';
 import { previewServer } from '../scripts/serve.mjs';
 import { languages, origin } from '../src/content.mjs';
 import { roles } from '../src/handbook.mjs';
-import { playlists } from '../src/demos.mjs';
+import { playlists, kind } from '../src/demos.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.argv[2] ? resolve(process.argv[2]) : 'playwright');
@@ -62,9 +62,24 @@ async function layout(page, t) {
     const issues = await page.evaluate(() => {
       const list = [];
       if (document.documentElement.scrollWidth > innerWidth) list.push('horizontal overflow');
+      if (innerWidth > 820 && document.querySelector('header').offsetHeight > 100) list.push('oversized header');
+      if (innerWidth <= 820 && document.querySelector('#start .display').offsetWidth < innerWidth * .8) list.push('narrow demo');
+      const rect = selector => document.querySelector(selector).getBoundingClientRect();
+      const copy = rect('.hero-copy'), frame = rect('.capture-frame');
+      if (innerWidth > 820 ? frame.left < copy.right : frame.top < copy.bottom) list.push('artwork overlaps hero copy');
+      if (rect('#show-capture').top !== rect('#show-record').top) list.push('feature navigation wraps');
+      const roles = rect('.roles'), tasks = rect('.route:not([hidden])'), stage = rect('#start .display');
+      const picker = rect('.switcher');
+      if (innerWidth > 820) {
+        if (roles.left !== tasks.left || roles.bottom > tasks.top || stage.left < tasks.right || picker.width) list.push('desktop task layout');
+      } else if (tasks.width || roles.bottom > picker.top || picker.bottom > stage.top || picker.width !== roles.width) {
+        list.push('compact task layout');
+      }
+      const label = rect('.tour-label');
+      if (label.left < frame.left || label.right > frame.left + frame.width * .46 || label.bottom > frame.bottom) list.push('play label over mascot');
       const [primary, demo] = [...document.querySelectorAll('.button')].map(a => a.getBoundingClientRect());
       if (innerWidth > 370 && primary.top !== demo.top) list.push('button wrap');
-      for (const el of document.querySelectorAll('a, button, summary')) {
+      for (const el of document.querySelectorAll('a, button, summary, select')) {
         if (!el.checkVisibility()) continue;
         const r = el.getBoundingClientRect();
         if (r.left < 0 || r.right > innerWidth + .5) list.push('outside: ' + el.outerHTML.slice(0, 60));
@@ -87,63 +102,130 @@ async function interact(page, t) {
   assert(await page.locator('.skip:focus-visible').count());
   await page.keyboard.press('Enter');
   assert(page.url().endsWith('#main'));
-  await page.locator('.secondary').press('Enter');
+  assert.equal(await page.locator('.hero .demo').count(), 1);
+  await page.locator('.hero a[href="#start"]').press('Enter');
   await page.waitForURL(base + t.path + '#start');
-  const player = page.locator('.theater');
-  const ready = () => page.waitForFunction(() => document.querySelector('.theater video').readyState >= 2);
+  await page.locator('nav a[href="#features"]').press('Enter');
+  await page.waitForURL(base + t.path + '#features');
+  const feature = page.locator('#features');
+  const pan = feature.locator('.pan [tabindex]');
+  await pan.press('End');
+  await page.waitForFunction(() => parseFloat(document.querySelector('#features .map i').style.top) > 0);
+  for (const id of ['pins', 'measure', 'record', 'capture', 'ocr', 'edit']) {
+    await page.locator('#show-' + id).click();
+    assert(await page.locator('#feature-' + id).isVisible());
+    assert.equal(await feature.locator('article:visible').count(), 1);
+    if (await feature.locator('.theater').isVisible()) {
+      await page.waitForFunction(() => document.querySelector('#features video').readyState >= 2);
+    } else await feature.locator('.example img').first().evaluate(img => img.decode());
+    if (id === 'record') {
+      const topics = feature.locator('#feature-record .topics');
+      assert.equal(await topics.locator('a:visible').count(), 1);
+      if (screenshots) await feature.screenshot({path: resolve(screenshots, `${t.lang}-record.png`)});
+      await topics.locator('summary').press('Enter');
+      assert(await topics.locator('a[href="#help-tutorial"]').isVisible());
+      await topics.locator('summary').press('Enter');
+    }
+    if (id === 'ocr') {
+      await feature.locator('.reading summary').click();
+      assert(await feature.getByText(/纯色卡片/).isVisible());
+    }
+  }
+  await feature.locator('.wipe input').press('Home');
+  assert.equal(await feature.locator('.wipe').evaluate(el => el.style.getPropertyValue('--cut')), '0%');
+  await page.goto(base + t.path + '#demo-office-feedback');
+  const player = page.locator('#start .theater');
+  const ready = () => page.waitForFunction(() => document.querySelector('#start .theater video').readyState >= 2);
   await ready();
   assert(await player.locator('video').evaluate(v => v.paused && v.muted && v.loop));
   await player.locator('.toggle').click();
-  await page.waitForFunction(() => document.querySelector('.theater video').currentTime > .1);
+  await page.waitForFunction(() => document.querySelector('#start .theater video').currentTime > .1);
   await player.locator('.toggle').click();
   assert(await player.locator('video').evaluate(v => v.paused));
   await player.locator('.stages button').nth(1).click();
-  await page.waitForFunction(() => document.querySelector('.theater.playing video')?.currentTime > 2.4);
+  await page.waitForFunction(() => document.querySelector('#start .theater.playing video')?.currentTime > 2.4);
   await player.locator('.stages button').last().click();
   assert(await player.locator('video').evaluate(v => v.paused && v.duration - v.currentTime < 2.5));
   await player.locator('input').press('Home');
   assert(await player.locator('video').evaluate(v => v.currentTime === 0));
   await player.locator('button.replay').click();
-  await page.waitForFunction(() => document.querySelector('.theater.playing'));
+  await page.waitForFunction(() => document.querySelector('#start .theater.playing'));
   await player.locator('.enlarge').click();
-  await page.waitForFunction(() => document.fullscreenElement?.matches('.theater'));
+  await page.waitForFunction(() => document.fullscreenElement?.matches('#start .theater'));
   await player.locator('.enlarge').click();
   await page.waitForFunction(() => !document.fullscreenElement);
   await page.locator('footer').scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => document.querySelector('.theater video').paused);
+  await page.waitForFunction(() => document.querySelector('#start .theater video').paused);
   await page.locator('#start').evaluate(el => el.scrollIntoView());
-  await page.waitForFunction(() => document.querySelector('.theater.playing'));
+  await page.waitForFunction(() => document.querySelector('#start .theater.playing'));
+  const quickGuide = page.locator('#steps');
+  const viewSteps = page.locator('#start .display-footer a');
+  await viewSteps.press('Enter');
+  assert(await quickGuide.locator('ol').isVisible());
+  assert(await player.locator('video').evaluate(v => v.paused));
+  assert(page.url().endsWith('#demo-office-feedback'));
+  if (screenshots) await quickGuide.screenshot({path: resolve(screenshots, `${t.lang}-steps.png`)});
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.activeElement.matches('#start .display-footer a') && !document.querySelector('#start video').paused);
   await player.locator('.toggle').click();
+  const picker = page.locator('.pick-task');
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     for (const [id] of roles) {
       await page.locator(`[data-role="${id}"]`).press('Enter');
-      assert(await page.locator(`#role-${id}`).isVisible());
-      assert.equal(await page.locator('.lesson:visible').count(), 6);
-      assert.equal(await page.locator('.related:visible a').count(), 6);
-      for (const [task] of playlists[id]) {
+      for (const [task,,,topic] of playlists[id]) {
         const hash = `#demo-${id}-${task}`;
+        if (width <= 820) {
+          assert.equal(await page.locator('.lesson:visible').count(), 0);
+          await picker.press('Enter');
+          assert.equal(await picker.getAttribute('aria-controls'), `role-${id}`);
+        }
+        assert(await page.locator(`#role-${id}`).isVisible());
+        assert.equal(await page.locator('.lesson:visible').count(), 6);
         await page.locator(hash).press('Enter');
-        await player.scrollIntoViewIfNeeded();
-        await ready();
-        assert.equal(await page.locator('.lesson:visible[aria-current=true]').count(), 1);
+        if (width <= 820) {
+          assert.equal(await picker.getAttribute('aria-expanded'), 'false');
+          assert(await picker.evaluate(el => el === document.activeElement));
+          assert.equal(await picker.locator('strong').textContent(), await page.locator(hash).evaluate(el => el.childNodes[1].textContent));
+        }
+        await page.locator('#start .display').scrollIntoViewIfNeeded();
+        assert.equal(await page.locator('.route:not([hidden]) .lesson[aria-current=true]').count(), 1);
         assert.equal(await page.locator(hash).getAttribute('aria-current'), 'true');
-        assert(await page.locator('#clip-description').isVisible());
-        assert.equal(await page.locator('#clip-description').textContent(), await page.locator(hash).getAttribute('data-description'));
-        assert(await player.locator('video').evaluate(v => v.videoWidth >= 900 && v.duration > 9 && v.duration < 14 && v.paused), hash);
+        assert.equal(await page.locator('#start .display-footer a').evaluate(a => a.hash), '#help-' + topic);
+        assert.equal(await viewSteps.getAttribute('aria-haspopup'), kind(task) === 'steps' ? null : 'dialog');
+        if (kind(task) === 'video') {
+          await ready();
+          assert(await page.locator('#clip-description').isVisible());
+          assert.equal(await page.locator('#clip-description').textContent(), await page.locator(hash).getAttribute('data-description'));
+          assert(await player.locator('video').evaluate(v => v.videoWidth >= 900 && v.duration > 9 && v.duration < 14 && v.paused), hash);
+        } else if (kind(task) === 'sample') {
+          const sample = page.locator('#start .example.' + task);
+          assert(await sample.isVisible());
+          await sample.locator('img').evaluateAll(list => Promise.all(list.map(i => i.decode())));
+          if (task === 'refill') {
+            await sample.locator('button').last().click();
+            assert(await sample.locator('img').last().isVisible());
+          }
+        } else assert(await page.locator('#start .sample .answer ol').isVisible());
         assert.equal(await page.locator('.language').evaluate(a => a.href), `${base}${t.alternate}${hash}`);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
     }
     await page.locator('[data-role="pen"]').click();
+    if (width <= 820) await picker.click();
+    await page.locator('#demo-pen-ruler').click();
     await ready();
     await player.locator('.stages button').last().click();
-    await page.waitForFunction(() => !document.querySelector('.theater video').seeking);
+    await page.waitForFunction(() => !document.querySelector('#start .theater video').seeking);
     if (screenshots && width > 320) {
       await page.locator('#start').screenshot({path: resolve(screenshots, `${t.lang}-guide-${width}.png`)});
     }
   }
-  await page.locator('.related:visible a').first().click();
+  await viewSteps.click();
+  assert.equal(await quickGuide.locator('h2').textContent(), await page.locator('#help-ruler').getAttribute('data-task-title'));
+  assert(await quickGuide.evaluate(el => el.scrollWidth <= el.clientWidth));
+  if (screenshots) await page.screenshot({path: resolve(screenshots, `${t.lang}-sheet.png`)});
+  await quickGuide.locator('a').click();
   await page.locator('#help-ruler[open]').waitFor();
   await page.goto(base + t.path + '#task-style');
   await page.locator('#help-style[open]').waitFor();
@@ -152,14 +234,26 @@ async function interact(page, t) {
   assert.equal(await page.locator('.chapter:visible').count(), 0);
   assert(await page.getByRole('status').first().innerText());
   await search.fill('ctrl + 4');
+  assert(!await page.locator('.filters').isVisible());
   assert(await page.locator('#help-ocr').isVisible());
   assert(!await page.locator('#help-setup').isVisible());
   await search.fill(t.lang === 'en' ? 'scroll' : '长截图');
   assert(await page.locator('#help-scroll').isVisible());
   await page.locator('.search button').click();
+  assert(await page.locator('.filters').isVisible());
+  assert(await page.locator('#help-style').isVisible());
+  await page.locator('.filters').selectOption('group-1');
+  assert.equal(await page.locator('.chapter:visible').count(), 1);
+  assert(await page.locator('#help-scroll').isVisible());
+  await page.locator('.filters').selectOption('all');
+  assert.equal(await page.locator('.chapter:visible').count(), 12);
   assert(await page.locator('#help-setup').isVisible());
-  await page.locator('#features a[href="#help-ocr"]').click();
+  await page.locator('#show-ocr').click();
+  await page.locator('#features .topics a[href="#help-ocr"]').click();
+  assert(await quickGuide.locator('kbd').first().isVisible());
+  await quickGuide.locator('a[href="#help-ocr"]').click();
   await page.locator('#help-ocr[open]').waitFor();
+  assert.equal(await page.locator('.filters').inputValue(), 'group-4');
   await page.setViewportSize({ width: 1280, height: 960 });
   if (screenshots) {
     await search.fill('OCR');
@@ -210,26 +304,46 @@ async function touch(browser, t) {
   assert(await page.getByRole('navigation').isVisible());
   await page.locator('.platform').tap();
   assert(!await page.getByRole('navigation').isVisible());
+  await page.locator('.switcher button').last().tap();
+  assert(await page.locator('#demo-office-lake[aria-current=true]').count());
+  await page.locator('.switcher button').first().tap();
+  const picker = page.locator('.pick-task');
+  await picker.tap();
+  assert(await page.locator('#demo-office-feedback[aria-current=true]').isVisible());
+  await page.keyboard.press('Escape');
+  assert.equal(await picker.getAttribute('aria-expanded'), 'false');
+  await page.route('**/assets/sample-after.png', route => route.fulfill({ status: 200, contentType: 'image/png', body: 'Bad file' }));
+  await page.locator('#show-edit').tap();
+  await page.locator('#features .sample .answer ol').waitFor();
   await page.goto(base + t.path + '#demo-camera-spot');
-  await page.locator('#demo-pen-spot[aria-current=true]').waitFor();
+  await page.locator('#demo-pen-spot[aria-current=true]').waitFor({state: 'attached'});
+  assert.equal(await picker.locator('small').textContent(), '+');
   await page.goto(base + t.path + '#role-teach');
   await page.locator('[data-role="study"][aria-current=true]').waitFor();
   await page.locator('[data-role="study"]').tap();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await picker.tap();
   await page.locator('#demo-study-focus').tap();
-  await page.waitForFunction(() => document.querySelector('.theater video').currentTime > .1);
-  await page.locator('.language').tap();
-  await page.waitForURL(base + t.alternate + '#demo-study-focus');
-  assert(await page.locator('#demo-study-focus[aria-current=true]').isVisible());
-  await page.locator('.language').tap();
-  await page.waitForURL(base + t.path + '#demo-study-focus');
-  await page.waitForFunction(() => document.querySelector('.theater video').currentTime > .1);
+  await page.waitForFunction(() => document.querySelector('#start .theater video').currentTime > .1);
+  for (const path of [t.alternate, t.path]) {
+    await page.locator('.language').tap();
+    await page.waitForURL(base + path + '#demo-study-focus');
+    assert(await page.locator('#demo-study-focus[aria-current=true]').count());
+    assert.equal(await picker.locator('small').textContent(), '5/6');
+    await page.waitForFunction(() => {
+      const video = document.querySelector('#start .theater video');
+      const rect = video.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight && !video.paused && video.currentTime > .3;
+    });
+  }
   await page.route('**/assets/demo-brush.mp4', route => route.fulfill({ status: 200, contentType: 'text/html', body: 'Bad file' }));
+  await picker.tap();
   await page.locator('#demo-study-brush').tap();
-  await page.locator('.theater .error a[href="#manual"]').waitFor();
+  await page.locator('#start .theater .error a[href="#manual"]').waitFor();
+  await picker.tap();
   await page.locator('#demo-study-focus').tap();
-  await page.locator('#demo-study-focus[aria-current=true]').waitFor();
-  await page.waitForFunction(() => document.querySelector('.theater.playing'));
+  await page.locator('#demo-study-focus[aria-current=true]').waitFor({state: 'attached'});
+  await page.waitForFunction(() => document.querySelector('#start .theater.playing'));
   await page.route('**/assets/workflow.mp4', route => route.fulfill({ status: 200, contentType: 'text/html', body: 'Bad file' }));
   await page.locator('.demo').tap();
   await page.getByRole('alert').waitFor();
