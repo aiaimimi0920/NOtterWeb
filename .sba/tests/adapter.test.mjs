@@ -16,6 +16,7 @@ test('the site builder produces uploadable files; _headers is configuration, nev
   assert.equal(Object.keys(manifest).length, built.size - 1);
   assert(!('/_headers' in manifest));
   assert.equal(modules[0].content_base64, built.get('/_headers').toString('base64'));
+  assert.equal(expectedHeaders.get('cache-control'), 'no-cache, no-transform');
   for (const [name, value] of Object.entries(headers)) assert.equal(expectedHeaders.get(name), value);
 });
 
@@ -59,6 +60,33 @@ test('repair preserves the authenticated parent and binds only an unused hostnam
     x => { x.state.bindings.push({ service: 'prod-notterweb' }); },
   ]) {
     const other = fixture('repair');
+    change(other);
+    await assert.rejects(other.run());
+    assert.deepEqual(other.writes, []);
+  }
+});
+
+test('preserve-html requires the previous health, headers and binding and never changes DNS', async () => {
+  function installed() {
+    const f = fixture('repair');
+    Object.assign(f.request.context, { repairId: 'preserve-html', errorCode: 'SDK_VERIFICATION_FAILURE' });
+    f.state.bindings = fixture('update').state.bindings;
+    const old = f.state.files.get('/_headers').toString().replace(', no-transform', '');
+    f.state.versions[0].modules[0].content_base64 = Buffer.from(old).toString('base64');
+    return f;
+  }
+  const f = installed();
+  const binding = structuredClone(f.state.bindings);
+  assert.equal((await f.run()).checks.filter(c => c.passed).length, 4);
+  assert.deepEqual(f.state.bindings, binding);
+  assert(!f.writes.some(path => path.includes('/domains') || path.includes('/zones')));
+  assert.equal(f.state.versions.length, 2);
+  for (const change of [
+    x => { x.state.bindings = []; }, x => { x.state.bindings[0].service = 'other'; },
+    x => { x.request.context.errorCode = 'SDK_WRITE_UNCONFIRMED'; },
+    x => { x.state.versions[0].modules[0].content_base64 = 'drift'; }, x => { x.state.release = request('deploy'); },
+  ]) {
+    const other = installed();
     change(other);
     await assert.rejects(other.run());
     assert.deepEqual(other.writes, []);

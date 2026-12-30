@@ -54,7 +54,7 @@ node tests/browser.mjs ../Otter/node_modules/playwright
 
 ## SpringBok 接入与发布边界
 
-配置见 [manifest v3](.sba/manifest.json)、[deployment v2](.sba/deployment.json) 和 [SDK 入口](.sba/entry.mjs)。网站版本 `0.1.1` 独立于桌面版。构建及测试不会派发任务。公开推送、生产计划与提交均需先审阅目标和改动，得到相应授权。
+配置见 [manifest v3](.sba/manifest.json)、[deployment v2](.sba/deployment.json) 和 [SDK 入口](.sba/entry.mjs)。网站版本 `0.1.2` 独立于桌面版。构建及测试不会派发任务。公开推送、生产计划与提交均需先审阅目标和改动，得到相应授权。
 
 | 项目 | 首次部署选择 |
 | --- | --- |
@@ -70,4 +70,5 @@ node tests/browser.mjs ../Otter/node_modules/playwright
 4. 控制面的**只读计划预览**不同于创建预升级副本。为不创建第二个公开地址，当前不提供云端预升级环境；v3 必需的 `preview` / `destroy-preview` 生命周期动作会在任何写入前明确失败。若流程要求预升级，应先确认隔离方案。
 5. 获得正式发布授权后才提交一次。核对原任务的认证回执、Worker 活跃版本、域名和 TLS，再做独立 `verify`。它不使用令牌，会逐项校验同源页面、健康信息、静态文件及 404。遇到 409、超时或写入结果不明，保留原任务并核对现场，不盲目重发或删除资源。
 6. 若首装返回 `SDK_WRITE_UNCONFIRMED`，先核对原任务及云端现场。仅当同一 Worker 的唯一活跃版本与已认证父提交、版本标记和静态配置相符，旧版本仍能读取且目标域名尚未绑定时，才可通过 SpringBok 的 `finish-install` 修复计划发布更高版本并绑定域名。不得重跑首装或接管已绑定的域名。
+   如果上述修复已完成绑定但返回 `SDK_VERIFICATION_FAILURE`，且已确认 HTML 被边缘改写，可用 `preserve-html` 修复。它要求旧版健康信息、版本和原响应头一致，使用现有域名，不写 DNS。`Cache-Control: no-cache, no-transform` 仅针对本站；仍严格核对全部公开文件的字节和 CSP。
 7. 后续更新沿用原实例及配置，递增网站版本并选择不同 SHA。适配器核对旧版本和线上健康信息，保留不接流量的旧版副本再发布，复核旧版、副本和新站。无持久业务数据。实云权限、API 回执、备份与恢复仍须在获准的环境验证，离线测试不替代生产验收。

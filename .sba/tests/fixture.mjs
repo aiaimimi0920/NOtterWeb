@@ -8,7 +8,7 @@ const old = { applicationVersion: '0.0.9', sourceSha: 'a'.repeat(40) };
 const { version } = JSON.parse(await readFile(new URL('../manifest.json', import.meta.url)));
 const current = { applicationVersion: version, sourceSha: 'b'.repeat(40) };
 const id = number => `00000000-0000-0000-0000-${String(number).padStart(12, '0')}`;
-const headers = '/*\n  X-Content-Type-Options: nosniff\n';
+const headers = '/*\n  X-Content-Type-Options: nosniff\n  Cache-Control: no-cache, no-transform\n';
 const module = { name: '_headers', content_type: 'text/plain', content_base64: Buffer.from(headers).toString('base64') };
 const config = { html_handling: 'auto-trailing-slash', not_found_handling: '404-page' };
 const health = release => JSON.stringify({ service: 'notterweb', revision: release.sourceSha, version: release.applicationVersion });
@@ -69,7 +69,8 @@ export function fixture(action, intercept = () => {}) {
       const mime = { html: 'text/html', json: 'application/json', css: 'text/css', mp4: 'video/mp4' }[file.split('.').at(-1)];
       assert(mime, `unexpected public URL: ${suffix}`);
       return new Response(file === '/health.json' ? health(state.release) : state.files.get(file), {
-        status: file === '/404.html' ? 404 : 200, headers: { 'content-type': mime, 'x-content-type-options': 'nosniff' },
+        status: file === '/404.html' ? 404 : 200,
+        headers: { 'content-type': mime, 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache, no-transform' },
       });
     }
     assert(url.startsWith(base + '/'));

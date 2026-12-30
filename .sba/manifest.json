@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "id": "notterweb",
   "name": "Otter Web",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "entrypoint": "entry.mjs",
   "runtime": {
     "runner": "ubuntu-24.04",
@@ -21,6 +21,10 @@
   "repairs": [{
     "id": "finish-install", "name": "Finish unbound static installation",
     "fromActions": ["deploy"], "fromErrorCodes": ["SDK_WRITE_UNCONFIRMED"],
+    "secretNames": ["CLOUDFLARE_API_TOKEN"]
+  }, {
+    "id": "preserve-html", "name": "Preserve exact HTML on the existing custom domain",
+    "fromActions": ["repair"], "fromErrorCodes": ["SDK_VERIFICATION_FAILURE"],
     "secretNames": ["CLOUDFLARE_API_TOKEN"]
   }],
   "secrets": ["CLOUDFLARE_API_TOKEN"]

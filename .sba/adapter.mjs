@@ -11,13 +11,14 @@ function resources(account, zone, id, live, binding, backup) {
 function application(action, build, fetch, wait) {
   const updating = action === 'update';
   const repairing = action === 'repair';
+  let bound = updating;
   let site, api, zone, id, binding, old, oldHeaders, backup, backupNote, written;
   const checks = [];
 
   async function guard() {
     const row = await inspectWorker(api);
     requireThat(row.id === id && (old || row.deployed_on == null) &&
-      await domain(api, zone, updating) === binding, 'TARGET_CHANGED');
+      await domain(api, zone, bound) === binding, 'TARGET_CHANGED');
     if (old) {
       const current = await active(api);
       requireThat(current.deployment === old.deployment && current.version === old.version, 'DEPLOYMENT_CHANGED');
@@ -29,12 +30,21 @@ function application(action, build, fetch, wait) {
     if (!written) {
       api = client(ctx, fetch);
       zone = await findZone(api, accountId);
-      binding = await domain(api, zone, updating);
+      bound = updating || (repairing && ctx.request.context.repairId === 'preserve-html');
+      binding = await domain(api, zone, bound);
       if (updating || repairing) {
         id = (await inspectWorker(api)).id;
         old = await active(api);
         oldHeaders = await version(api, id, old.version, message(previous), true);
-        if (repairing) {
+        if (repairing && bound) {
+          // Only change cache directives on the authenticated, already-bound installation.
+          const before = Buffer.from(site.modules[0].content_base64, 'base64').toString()
+            .replace('Cache-Control: no-cache, no-transform\n', 'Cache-Control: no-cache\n');
+          requireThat(ctx.request.context.errorCode === 'SDK_VERIFICATION_FAILURE' &&
+            oldHeaders !== site.modules[0].content_base64 && oldHeaders === Buffer.from(before).toString('base64'),
+          'UNEXPECTED_BOUND_INSTALL');
+          await previousHealth(fetch, ctx.signal, previous);
+        } else if (repairing) {
           // The authenticated deploy parent published its first static version but never bound a hostname.
           requireThat(ctx.request.context.repairId === 'finish-install' &&
             ctx.request.context.errorCode === 'SDK_WRITE_UNCONFIRMED' &&
@@ -92,7 +102,7 @@ function application(action, build, fetch, wait) {
       assets, modules: site.modules, bindings: [], compatibility_date: '2026-01-01',
     });
     requireThat(written !== old?.version && written !== backup, 'INVALID_NEW_VERSION');
-    if (!updating) {
+    if (!bound) {
       requireThat((await inspectWorker(api)).id === id && (await active(api)).version === written, 'WORKER_CHANGED');
       requireThat(await version(api, id, written, message(ctx.request), true) === site.modules[0].content_base64, 'HEADERS_MISMATCH');
       binding = await attach(api, zone);

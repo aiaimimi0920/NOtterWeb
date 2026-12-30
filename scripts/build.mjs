@@ -12,7 +12,7 @@ export const headers = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-  'Cache-Control': 'no-cache',
+  'Cache-Control': 'no-cache, no-transform',
 };
 
 // Only regular files from the explicit source list can become public assets.
