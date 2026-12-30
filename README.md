@@ -57,7 +57,7 @@ node tests/browser.mjs ../Otter/node_modules/playwright
 
 ## SpringBok 接入与发布边界
 
-配置见 [manifest v3](.sba/manifest.json)、[deployment v2](.sba/deployment.json) 和 [SDK 入口](.sba/entry.mjs)。网站版本 `0.2.0` 独立于桌面版。构建及测试不会派发任务。公开推送、生产计划与提交均需先审阅目标和改动，得到相应授权。
+配置见 [manifest v3](.sba/manifest.json)、[deployment v2](.sba/deployment.json) 和 [SDK 入口](.sba/entry.mjs)。网站版本 `0.2.1` 独立于桌面版。构建及测试不会派发任务。公开推送、生产计划与提交均需先审阅目标和改动，得到相应授权。
 
 | 项目 | 首次部署选择 |
 | --- | --- |
@@ -67,7 +67,7 @@ node tests/browser.mjs ../Otter/node_modules/playwright
 | 域名 | 选择同一连接已登记的活跃 Zone `aiaimimi.com`，子域填 `otter`；结果必须是 `https://otter.aiaimimi.com` |
 | 资源与权限 | 不创建 D1、KV、R2 或应用密钥；由受管执行器注入连接的 `CLOUDFLARE_API_TOKEN`，不写入站点、请求、仓库或日志 |
 
-1. 先核对是否已有同一实例、连接的仓库访问权、账户和 Zone 归属、执行器及精确提交预检策略。若需要登记预检工作流、新凭据或扩大权限，先停止并单独确认，不绕过。保持源包在平台限额内，勿提交 `dist/`、本地配置、调试截图或安装包。
+1. 先核对是否已有同一实例、连接的仓库访问权、账户和 Zone 归属、执行器及精确提交预检策略。若需要登记预检工作流、新凭据或扩大权限，先停止并单独确认，不绕过。提交生产计划前，用 SpringBok `src/sba/source.mjs` 的 `sourceWant`、`requestSource` 和 `decodeSourceResponse` 实测目标提交的 GitHub 浅克隆响应不超过 8 MiB。此限制针对整个提交的源码包，不是 `dist/`；不要保留废弃素材或提交本地配置、调试截图、构建输出和安装包。
 2. 首装计划中 `environment` 为 `prod`，`values` 和 `resources` 均为 `{}`，不传 `instance`。`domains.origin` 使用 `{ resource: { id, revision }, subdomain: "otter" }`，引用来自平台当前登记，不能猜测，也不要同时填写 `values.origin`。`origin` 的模板刻意为 `null`，由平台核实 Zone 后生成。不要沿用随机环境名或默认子域。
 3. 审阅计划只应看到上表的 Worker 和域名。入口拒绝其他仓库、环境、Worker 或域名。首次发布检查同名 Worker、DNS 记录、自定义域名和冲突路由；不接管既有资源，不启用 `workers.dev` 或预览 URL。清单不完整时停止，不能据此认定名称空闲。
 4. 控制面的**只读计划预览**不同于创建预升级副本。为不创建第二个公开地址，当前不提供云端预升级环境；v3 必需的 `preview` / `destroy-preview` 生命周期动作会在任何写入前明确失败。若流程要求预升级，应先确认隔离方案。
