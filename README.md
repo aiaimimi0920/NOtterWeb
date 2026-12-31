@@ -49,17 +49,19 @@ node tests/browser.mjs ../Otter/node_modules/playwright
 
 - 桌面版来源：[Otter v0.3.9](https://github.com/aiaimimi0920/Otter/releases/tag/v0.3.9)，提交 `bf9d416c53184310a42d45e956783bc65ceeb1fc`。下载指向该 Release 的 `Otter-native-v0.3.9-windows-x64.zip`（12,274,069 字节），附 `.sha256`。不镜像软件包，不在浏览器里请求 GitHub API。
 - `src/content.mjs` 维护双语文案、固定版本链接和校验值，`src/page.mjs` 维护 HTML、平台信息和快捷键。换版时一起复核发布说明、附件名、大小、摘要、签名状态、同标签文档与源码默认键位；重新检查外链及两种语言。不要把未发布功能写成已上线。
-- 首屏使用 Otter 官方演示角色「水獭娘」的湖畔渲染图（本地 `output/otter-mascot/Lakeside.png` 原文件）作为静态封面，不分发模型或运行库，不另授素材许可。点击封面才加载 Otter 工作流短片，有文字说明与失败时的指南入口。见 [素材声明](assets/notice.txt)。
-- 首屏「快速上手」直达角色选择。窄屏点任务标题展开目录，也可用两侧箭头浏览。功能与任务中的「查看步骤」就地显示手册原文，关闭回到演示；「在手册中打开」和直接访问 `#help-*` 仍定位到完整手册。
-- `#features` 的六个场景由 `src/explore.mjs` 生成。`#start` 按日常办公、学习与教学、设计与创作、开发与测试四类展示 `src/demos.mjs` 中的任务，每类 6 项。入口分别标注短片、示例和步骤；没有对应画面的任务直接复用手册，不模拟客户端。`#demo-pen-ruler` 等链接直达演示，原 `teach` 和 `camera` 链接分别映射到 `study` 和 `pen`。保留旧链接对应的 13 段短片。仅在播放器进入视口时加载所选片段；开启减少动态效果时手动播放。无脚本时链接指向 MP4 或对应手册。
+- 首屏点击「看演示」才加载本语言的 60 秒总览（截图钉图、标注、取字、抖动、录屏）。只在快速上手播放器进入视口时加载选中的短片；开启减少动态效果时手动播放。无脚本时演示链接直接指向本语言 MP4。
+- 「常用」依次为钉图、标注、取字、长图、打码、录屏。四类角色各 6 项；「小技巧」包括抖动隐藏、贴边、鼠标穿透、复用选区、直接取字和拖出 PNG。窄屏可展开目录或用两侧箭头切换。视频下方可以看步骤，有配套素材的任务还可切换到交互示例。手册和常见问题默认收起，深链接自动展开。
+- 每篇手册都有独立演示。64 个主题与 9 个补充场景共 73 段短片，每段 12 秒，中文和英文分别编码，另有两份总览。画面内分三步提供本语言指引，无旁白，原始样图和采集画面里的文字保持原样。见 [素材声明](assets/notice.txt)。
+- `src/demos.mjs` 将主题和场景映射到视频，保留 `#show-edit`、`#show-measure`、旧角色及短片链接。`#tip-shake` 和 `#tip-edge` 按 Otter `v0.3.9` 的 `pin_shake_gesture.rs`、`pin_shake_input.rs`、`pin_edge_hide.rs`、`tray_actions.rs` 和中英文菜单核对。
 - `assets/sample-*.png` 使用本机 Otter `bilibili-promo-v039/real-ui/` 的原始测试素材。`long` 对应 `real_long_result`，`before/after` 对应 `real_magic_photo_before/after`，`report/simple` 对应 `real_simplify_before/invert`，`original/erased/refilled` 对应 `real_refill_before/erased/after`，`studio` 是 `real_record_studio_teal`，`tutorial` 是 `test-exports/sop-review-zh-light`。`table` 取自 `real_magic_table_before`，第一列摘录来自本机 `internal-0.3.9.13` 对这张图的 OCR 输出。滚动定位、对比滑杆、分帧切换和识别结果展开是网页控件，不是客户端录像或浏览器内 OCR。
-- `assets/demo-*.mp4` 为本地 Otter `internal-0.3.9.4` 在独立桌面的原生窗口逐帧采集，按相对位置合成钉图、工具栏和属性栏，重定时后编码为无声 H.264。非连续桌面录屏，未绘制指针或模拟软件界面。输入使用 Otter `bilibili-promo-v039` 的 `real-ui/edge_pin.png` 和 `demo-inputs/input-{dashboard,table,photo-desk}.png` 示例，非真实业务数据。页面已标注内测画面，可能与公开下载版不同。
-- `src/handbook.mjs` 的 `roles`、`groups` 和 `handbook` 与 `src/topics.mjs` 共用固定主题 ID。按下载标签的 `docs/guide/getting-started.zh-CN.md`、`docs/FEATURES.md`、`docs/features/` 和客户端核实操作。`#manual` 收录 12 类 63 篇指南，支持跨类别全文、别称及按键检索，`#help-ruler` 和旧链接 `#task-ruler` 均展开对应条目。无脚本时保留原生折叠目录。
+- 每种语言的 13 段 `film-clip-*.mp4` 来自 Otter `internal-0.3.9.4` 独立桌面原生窗口逐帧采集，按相对位置合成钉图、工具栏和属性栏并重定时，非连续桌面录屏，可能与公开版不同。输入为 Otter `bilibili-promo-v039` 示例数据。其余 60 段为操作示意，使用图形动画或上面的真实样图说明步骤，不是客户端实录。
+- 普通构建直接分发成片，不运行编码器。重制时可从提交 `f6462d7ef33f9b21a69e0ecb7a305b6e9789e419` 提取 `assets/demo-*.mp4` 到本机临时素材目录。使用已有 Chrome、FFmpeg、ffprobe 和 Playwright，运行 `node scripts/films/render.mjs <Playwright模块路径> <原始MP4所在目录> <临时输出目录>`，复核后再将成片放入 `assets/`。字幕脚本见 `scripts/films/lines.mjs`，示意动画见 `scripts/films/scenes.js`。
+- `src/handbook.mjs` 的 `roles`、`groups` 和 `handbook` 与 `src/topics.mjs` 共用固定主题 ID。按下载标签的 `docs/guide/getting-started.zh-CN.md`、`docs/FEATURES.md`、`docs/features/` 和客户端核实操作。`#manual` 收录 12 类 64 篇指南，支持跨类别全文、别称及按键检索，`#help-ruler` 和旧链接 `#task-ruler` 均展开对应条目。无脚本时保留原生折叠目录。
 - **NOtterWeb 自身许可证尚未确定。** 素材声明仅保留上游 Otter 素材的许可，不代表本站采用同一许可证。
 
 ## SpringBok 接入与发布边界
 
-配置见 [manifest v3](.sba/manifest.json)、[deployment v2](.sba/deployment.json) 和 [SDK 入口](.sba/entry.mjs)。网站版本 `0.3.0` 独立于桌面版。构建及测试不会派发任务。公开推送、生产计划与提交均需先审阅目标和改动，得到相应授权。
+配置见 [manifest v3](.sba/manifest.json)、[deployment v2](.sba/deployment.json) 和 [SDK 入口](.sba/entry.mjs)。网站版本 `0.4.0` 独立于桌面版。构建及测试不会派发任务。公开推送、生产计划与提交均需先审阅目标和改动，得到相应授权。
 
 | 项目 | 首次部署选择 |
 | --- | --- |

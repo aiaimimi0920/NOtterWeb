@@ -1,11 +1,12 @@
 :root {
   color-scheme: light;
   --ink: #142e26;
-  --text: #51645d;
-  --green: #087452;
+  --text: #425e55;
+  --green: #05694d;
   --accent: #129567;
-  --foam: #f3f9f6;
-  --line: #dfe7e6;
+  --foam: #e3f2e9;
+  --line: #c4ddd2;
+  --page: #eaf5ef;
   --gutter: clamp(24px, 6.4vw, 110px);
   font: 100%/1.65 "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont,
     "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
@@ -14,6 +15,7 @@
 }
 * { box-sizing: border-box; }
 body, h1, h2, h3, h4, p, figure, dl, dd, ol { margin: 0; }
+body { background: var(--page); }
 [hidden] { display: none !important; }
 ::selection { color: #0c4336; background: #bcf5de; }
 :focus-visible { outline: 3px solid #146add; outline-offset: 4px; border-radius: 4px; }
@@ -32,7 +34,7 @@ p { color: var(--text); overflow-wrap: anywhere; text-wrap: pretty; }
 .wrap { width: min(1120px, 100% - 2 * var(--gutter)); margin-inline: auto; }
 .skip { position: fixed; z-index: 20; top: 12px; left: 12px; padding: 8px 16px; background: white; }
 .skip:not(:focus) { clip-path: inset(100%); }
-header { position: relative; z-index: 3; background: #fff; }
+header { position: relative; z-index: 3; }
 .bar, nav, .actions, .brand, .actions a, footer, footer div { display: flex; align-items: center; }
 .bar { min-height: 80px; justify-content: space-between; position: relative; }
 .brand { font: 750 29px/1 "Segoe UI Variable Display", "Segoe UI", Arial, sans-serif; letter-spacing: -.055em; color: var(--ink); }
@@ -42,7 +44,7 @@ nav a, .actions a { font-size: 15px; font-weight: 500; padding-block: 10px; colo
 .actions { gap: 22px; }
 .actions a { gap: 8px; }
 .actions .source { position: relative; padding-left: 22px; gap: 7px; font-weight: 600; }
-.source::before { content: ""; width: 1px; height: 19px; position: absolute; left: 0; background: #d6dedf; }
+.source::before { content: ""; width: 1px; height: 19px; position: absolute; left: 0; background: #abc7b9; }
 .github { width: 22px; height: 22px; }
 .external { width: 15px; height: 15px; }
 .source .external { width: 13px; color: #617079; }

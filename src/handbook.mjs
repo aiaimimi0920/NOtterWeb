@@ -11,7 +11,7 @@ export const roles = [
 export const groups = [
   ['智能截图与选区', 'Smart capture', 'setup', 'region', 'precision', 'clean', 'repeat', 'freeze'],
   ['滚动截图与长图', 'Scrolling capture', 'scroll', 'seams', 'pages'],
-  ['桌面钉图', 'Desktop pins', 'reference', 'edge', 'pass', 'arrange', 'frames'],
+  ['桌面钉图', 'Desktop pins', 'reference', 'shake', 'edge', 'pass', 'arrange', 'frames'],
   ['实时观察与画板', 'Live pins & boards', 'live', 'snapshot', 'board', 'present'],
   ['离线取字与识码', 'Offline OCR & codes', 'ocr', 'silent', 'codes'],
   ['标注与讲解', 'Annotation', 'feedback', 'stamp', 'bubble', 'focus', 'brush', 'curve'],
@@ -40,8 +40,8 @@ export const featureNames = {
 export const handbook = {
   ...extra,
   pass: [
-    ['透明度和鼠标穿透', '让钉图不挡住下面的窗口', ['在钉图上按住 Alt 滚动滚轮调节透明度。需要点击下方窗口时，结束编辑后从钉图右键菜单开启鼠标穿透。', '按 Ctrl+Alt+4 恢复鼠标输入。只想防止误移动时，用 L 锁定即可。']],
-    ['Opacity and click-through', 'Work in a window underneath a pin', ['Hold Alt and scroll over a pin to change its opacity. Finish editing, then enable click-through in the pin menu to interact with the window underneath.', 'Press Ctrl+Alt+4 to restore input. To prevent accidental movement, use L to lock instead.']],
+    ['透明度和鼠标穿透', '不挪开钉图，也能操作下面的窗口。', ['在静态钉图上按住 Alt 滚动滚轮调节透明度。结束编辑后，从钉图右键菜单开启鼠标穿透。', '按 Ctrl+Alt+4 恢复鼠标输入。如果快捷键不可用，单击 Otter 托盘图标。']],
+    ['Opacity and click-through', 'Work in the window underneath a pin.', ['Hold Alt and scroll over a static pin to change its opacity. Finish editing, then enable click-through in the pin menu.', 'Press Ctrl+Alt+4 to restore input. If the shortcut is unavailable, click the Otter tray icon.']],
   ],
   simplify: [
     ['极简块化与界面简化', '把无关的界面细节变成色块', ['选中钉图按 Ctrl+E，选「极简块化」。用「框选区域简化」处理局部，或选「保留焦点·周边一键块化」后框住要保留的内容。', '调整配色和合并粒度，检查效果。敏感信息请另用实心遮挡。']],

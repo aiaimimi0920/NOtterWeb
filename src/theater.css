@@ -2,10 +2,14 @@
   border: 1px solid #d8e7e0; box-shadow: 0 10px 32px #1638280c; }
 .display-footer { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px;
   padding: 8px 20px; border-top: 1px solid #e4ece6; color: var(--text); font-size: 13px; }
-.display-footer a { flex: none; font-size: 14px; }
+.display-footer { flex-wrap: wrap; }
+.display-footer .text-link { flex: none; font-size: 14px; min-height: 44px; }
+.sample-toggle { margin-left: auto; }
+.watch-topic { min-height: 44px; margin-bottom: 6px; }
+#tour video { aspect-ratio: 5 / 3; }
 .theater { background: white; }
 .screen { position: relative; background: #f6f6f6; }
-.screen video { aspect-ratio: 1.55; object-fit: contain; background: none; max-height: max(355px, 54vh); cursor: pointer; }
+.screen video { aspect-ratio: 5 / 3; object-fit: contain; background: var(--foam); max-height: max(355px, 54vh); cursor: pointer; }
 .screen p { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 10px; background: #f6f6f6; }
 .clip-description { padding: 0 16px 14px; font-size: 14px; text-align: center; }
 .theater:fullscreen .clip-description { display: none; }
@@ -37,7 +41,12 @@
   .clock { margin-right: 2px; font-size: 12px; }
   .stages { gap: 4px; font-size: 13px; }
   .stages button { padding: 6px 9px; }
-  .display-footer { font-size: 12px; padding: 6px 12px; gap: 6px; }
-  .display-footer a { font-size: 13px; }
-  .clip-description { font-size: 13px; }
+  .display-footer { padding: 3px 12px; gap: 6px; }
+  .display-footer a { min-height: 44px; }
+  .display-footer:has(.sample-toggle:not([hidden])) > span { flex-basis: 100%; text-align: center; }
+  .sample-toggle { margin-left: 0; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .screen video { max-height: 65dvh; }
+  .player video { max-height: calc(92dvh - 64px); }
 }

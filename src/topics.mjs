@@ -10,9 +10,12 @@ export const extra = {
   seams: pair(
     ['检查长图接缝与重复内容', '在保存之前发现漏行、固定栏和拼接偏移。', '用 Ctrl+3 尽量只框正文，慢慢滚动并保留重叠。固定栏过滤不能覆盖所有网页，注意检查重复表头。', '在小地图中按原尺寸检查接缝。对齐不确定时按提示保留已确认部分，或取消重截。长图可按住 Shift 点击对勾直接保存 PNG。'],
     ['Inspect joins and repeated headers', 'Catch missing rows and overlaps before saving.', 'Use Ctrl+3 around the content. Scroll slowly with overlap. Sticky header filtering is not perfect; check the repeated rows.', 'Inspect the overview at actual size. If alignment is uncertain, follow the prompt to keep the trusted part or cancel. Shift-click the check mark to save a PNG directly.']),
+  shake: pair(
+    ['抖动隐藏其他钉图', '桌面上摆满了参考图？暂时只看手里这一张。', '按住要保留的钉图，快速左右来回拖动几次。其他可见钉图会暂时隐藏。', '再左右抖一次即可恢复。也可以右键托盘图标，选择「恢复临时隐藏的贴图」。'],
+    ['Shake to hide other pins', 'Focus on one reference without closing the others.', 'Grab the pin you want to keep and move it briskly left and right a few times. The other visible pins disappear temporarily.', 'Shake it again to bring them back, or right-click the tray icon and choose “Restore temporarily hidden pins”.']),
   edge: pair(
-    ['贴边自动隐藏', '参考图用完就收起，需要时再展开。', '开启「贴边自动隐藏」，将钉图拖到屏幕上、下、左、右任意外边缘。', '把鼠标移到边缘留下的提示上查看。多屏之间的接缝有保护，不能触发时试试最外侧。'],
-    ['Auto-hide at a screen edge', 'Tuck a reference away until you need it.', 'Enable edge auto-hide and drag a pin to any outer edge of the screen.', 'Hover over the remaining edge tab to peek. Adjacent displays have seam protection; try an outside edge.']),
+    ['贴边自动隐藏', '把常看的参考图收在屏幕边上。', '开启「贴边自动隐藏」，选好方向。快速拖动钉图，让指针碰到对应的屏幕外沿再松手。慢拖时要把图往屏幕外多拖一些。', '悬停在边条上临时查看，移开后自动收起。单击边条可取消贴边。', '多屏接缝有保护时，改用最外侧的屏幕边缘。'],
+    ['Auto-hide at a screen edge', 'Keep a reference tucked away but within reach.', 'Enable edge auto-hide and choose an edge. Drag the pin briskly until the pointer hits that outer edge, then release. When dragging slowly, move more of the pin offscreen.', 'Hover over the tab to peek and move away to hide it again. Click the tab to undock.', 'If display seam protection is on, try an outside edge instead of the gap between monitors.']),
   arrange: pair(
     ['粘贴、分组与排列', '把多张参考图摆成一排。', '从剪贴板粘贴文字或图片为钉图。按住 Ctrl 选择多张，右键查看排列选项。', '按同一条边对齐，或选择等距、间隔和网格排列。托盘的贴图分组可帮你分开不同任务。'],
     ['Paste, group and arrange', 'Line up several references.', 'Paste text or images as pins. Hold Ctrl to select multiple pins and right-click for layout options.', 'Align edges, distribute, set gaps or make a grid. Use groups in the tray for separate projects.']),

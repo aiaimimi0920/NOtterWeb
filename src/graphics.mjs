@@ -1,4 +1,6 @@
 const shapes = {
+  bulb: '<path d="M9 18h6M10 21h4M9 15c0-2-3.5-3.5-3.5-7a6.5 6.5 0 1 1 13 0c0 3.5-3.5 5-3.5 7zM10 8l2 2 2-2m-2 2v5"/>',
+  question: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.4 2.7Q12 12.3 12 14m0 3h.01"/>',
   ruler: '<path d="m3 16 13-13 5 5-13 13zM6 13l2 2m1-5 3 3m0-6 2 2m1-5 3 3"/>',
   stack: '<path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
   scroll: '<rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 8l3-3 3 3m-6 8 3 3 3-3M12 5v14"/>',

@@ -1,9 +1,10 @@
 import { checksum, docs, languages, origin, release, repo, tag, zip } from './content.mjs';
 import { icon } from './graphics.mjs';
 import { quickStart, manual } from './guide.mjs';
-import { features, samples } from './explore.mjs';
+import { samples } from './explore.mjs';
+import { tourURL } from './demos.mjs';
 
-const anchors = ['features', 'start', 'manual', 'faq'];
+const anchors = ['start', 'manual', 'faq'];
 const brand = `<span class="brand"><img src="/assets/otter.svg" width="52" height="52" alt="">Otter</span>`;
 
 function header(t) {
@@ -12,7 +13,7 @@ function header(t) {
     <header id="top"><div class="wrap bar">
       <a href="#top" class="home">${brand}</a>
       <nav id="navigation" aria-label="${t.nav}">
-        ${t.links.map((name, i) => `<a href="#${anchors[i]}">${name}</a>`).join('')}
+        ${anchors.map((id, i) => `<a href="#${id}">${t.links[i + 1]}</a>`).join('')}
       </nav>
       <div class="actions">
         <a class="language" href="${other.path}" hreflang="${other.lang}" title="${t.switchLanguage}">${icon('globe')}<span lang="${other.lang}">${t.other}</span></a>
@@ -23,21 +24,22 @@ function header(t) {
 }
 
 function hero(t) {
-  return `<div class="hero wrap">
-    <div class="hero-copy">
-      <h1>${t.heading[0]}<br><em>${t.heading[1]}</em></h1>
+  return `<div class="hero">
+    <svg class="tide" aria-hidden="true" viewBox="0 0 1440 300" preserveAspectRatio="none">
+      <path fill="#91d8b8" opacity=".32" d="M0 40C200 53 241 205 545 235C877 270 1210 94 1440 105V300H0Z"/>
+      <path fill="#64c7af" opacity=".24" d="M0 126C225 91 368 280 760 255C1100 236 1182 60 1440 26V300H0Z"/>
+      <path fill="none" stroke="#ffffff" stroke-width="2" opacity=".72" d="M0 108C270 96 347 284 798 247C1070 225 1260 23 1440 12"/>
+      <path fill="currentColor" d="M0 170C315 189 350 282 724 279S1178 151 1440 142V300H0Z"/>
+    </svg>
+    <div class="wrap hero-copy">
+      <h1><span>${t.heading[0]}</span>${t.lang === 'en' ? ' ' : ''}<em>${t.heading[1]}</em></h1>
       <p>${t.pitch}</p>
       <div class="buttons">
         <a class="button primary" href="${zip}">${icon('windows')}${t.download}</a>
-        <a class="button secondary" href="#start">${t.startTitle}${icon('arrow')}</a>
+        <a class="button demo" href="${tourURL(t.lang === 'en')}" aria-label="${t.watch}" aria-describedby="duration">${icon('play')}${t.watch}<small id="duration">1:00</small></a>
       </div>
-      <div class="platform">Windows 10 / 11 x64 · ${t.portable} · <a href="${zip}.sha256">SHA-256</a></div>
+      <div class="platform">${t.portable}<span aria-hidden="true"> · </span><span>Windows 10 / 11 x64</span></div>
     </div>
-    <a class="capture-frame demo" href="/assets/workflow.mp4" aria-label="${t.watch}" aria-describedby="duration">
-      <img class="lake" src="/assets/lakeside.png" width="1920" height="1200" alt="${t.artwork}" fetchpriority="high">
-      <span aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span class="tour-label">${icon('play')}<b>${t.watch}</b><small id="duration">1:44</small></span>
-    </a>
   </div>`;
 }
 
@@ -55,15 +57,15 @@ function shortcuts(t) {
 }
 
 function faq(t) {
-  return `<section id="faq" class="section" aria-labelledby="faq-title">
-    <div class="wrap reference-grid"><h2 id="faq-title">${t.faqTitle}</h2><div>
+  return `<details id="faq" class="resource">
+    <summary><h2>${icon('question')}${t.faqTitle}</h2>${icon('plus')}</summary><div class="questions">
       ${t.faq.map(([question, answer], i) => `<details>
         <summary>${question}${icon('plus')}</summary>
         <p>${answer}</p>
-        ${i === 1 ? `<code>SHA-256: ${checksum}</code>` : ''}
+        ${i === 1 ? `<a class="text-link" href="${zip}.sha256">${t.checksum}</a><code>SHA-256: ${checksum}</code>` : ''}
       </details>`).join('')}
-    </div></div>
-  </section>`;
+    </div>
+  </details>`;
 }
 
 function video(t, guide) {
@@ -100,18 +102,12 @@ export function render(t) {
   ${header(t)}
   <main id="main">
     ${hero(t)}
-    ${features(t)}
     ${quickStart(t)}
-    ${manual(t, shortcuts(t))}
-    ${faq(t)}
-    <section class="download-cta wrap"><div><h2>${t.lang === 'en' ? 'Take your first capture' : '从第一张截图开始'}</h2>
-      <p>Windows 10 / 11 x64 · ${tag} · ${t.portable}</p></div>
-      <div><a class="button primary" href="${zip}">${icon('windows')}${t.download}</a>
-      <a class="text-link" href="#help-setup">${t.lang === 'en' ? 'Setup guide' : '启动指南'}${icon('next')}</a></div></section>
+    <div class="wrap resources">${manual(t, shortcuts(t))}${faq(t)}</div>
   </main>
   <footer class="wrap">
     <a href="#top" aria-label="Otter · ${t.top}">${brand}</a>
-    <div><a href="${release}">${t.notes} · ${tag}</a><a href="${repo}">GitHub</a><a href="${repo}/issues">${t.issues}</a>
+    <div><a href="${release}">${t.notes} · ${tag}</a><a href="${repo}/issues">${t.issues}</a>
       <a href="${docs}/security/PRIVACY_POLICY.md">${t.privacy}</a><a href="/assets/notice.txt">${t.credits}</a></div>
   </footer>
   ${video(t, guide)}

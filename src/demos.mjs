@@ -1,10 +1,10 @@
 import { icon } from './graphics.mjs';
-import { roles } from './handbook.mjs';
+import { handbook, roles } from './handbook.mjs';
 
-// Each clip is retimed from native window frames. The final frame holds for 2.5 s.
+// Native clips use original sample data. The localized guidance is part of the video.
 export const descriptions = {
   lake: ['矩形框住水獭娘挥动的手，再画一条引线。', 'A rectangle marks the waving hand, then a line points to it.'],
-  chart: ['依次用矩形标出看板上的留存率和工单数。', 'Two boxes mark the retention rate and ticket count.'],
+  chart: ['在钉图上框出两组数据。', 'Mark two figures on the pinned chart.'],
   feedback: ['在交付清单上框出待审状态，再用直线标注。', 'A box and line flag a pending review in the checklist.'],
   brush: ['用画笔在表格中两处文字下方划线。', 'The pen underlines two entries in a table.'],
   focus: ['聚光区域沿柱状图展开，周围的界面变暗。', 'A rectangular spotlight reveals the chart and dims its surroundings.'],
@@ -12,12 +12,25 @@ export const descriptions = {
   circle: ['在样图中依次圈出咖啡杯和贴纸。', 'Two ellipses mark the coffee cup and the sticker.'],
   spot: ['椭圆聚光区域突出水獭娘，背景变暗。', 'An oval spotlight highlights the Otter mascot and dims the background.'],
   measure: ['沿图表对角线拖动标尺，查看横纵距离和角度。', 'A diagonal ruler displays horizontal and vertical distances and the angle.'],
-  review: ['圈出待审状态，再给对应条目划线。', 'An ellipse marks the pending status, then the matching entry is underlined.'],
+  review: ['按 Ctrl+E 打开编辑栏，圈出待审项并划线。完成后按 Ctrl+C 复制。', 'Press Ctrl+E to edit. Circle and underline the pending item, then press Ctrl+C to copy.'],
   cover: ['为示例姓名和邮箱加上马赛克。敏感信息请用实心遮挡。', 'Mosaic covers a sample name and email. Use opaque redaction for sensitive data.'],
   stamp: ['在清单上依次放置 1、2、3 三个序号。', 'Numbered stamps mark three entries in order.'],
   sketch: ['在便签上划线，再圈出样张标记。', 'The pen marks the note, then an ellipse highlights the sample label.'],
 };
-export const demoAssets = Object.keys(descriptions).map(id => `demo-${id}.mp4`);
+const captured = new Set(['brush', 'ruler', 'stamp', 'focus']);
+export function filmId(topic, task) {
+  if (!Object.hasOwn(handbook, topic)) throw Error('Unknown video topic: ' + topic);
+  if (Object.hasOwn(descriptions, task)) return 'clip-' + task;
+  return captured.has(topic) ? 'clip-' + topic : topic;
+}
+export const filmURL = (id, k) => '/assets/film-' + id + (k ? '-en.mp4' : '-zh.mp4');
+export const tourURL = k => k ? '/assets/tour-en.mp4' : '/assets/tour-zh.mp4';
+export const films = [...new Set([...Object.keys(handbook).map(topic => filmId(topic)),
+  ...Object.keys(descriptions).map(id => 'clip-' + id)])];
+export const demoAssets = [0,1].flatMap(k => [tourURL(k), ...films.map(id => filmURL(id,k))].map(url => url.slice(8)));
+export function filmType(id,k) {
+  return id.startsWith('clip-') ? ['内测采集', 'Preview capture'][k] : ['操作示意', 'Illustrated demo'][k];
+}
 
 export const legacy = {
   office: [
@@ -69,25 +82,23 @@ export const playlists = Object.fromEntries(roles.map(([role,,, ...topics]) =>
   [role, tasks[role].map((item, i) => [...item, topics[i]])]));
 
 export const sampleIds = ['long', 'text', 'erase', 'diff', 'refill', 'studio', 'tutorial'];
-export const kind = id => Object.hasOwn(descriptions, id) ? 'video' : sampleIds.includes(id) ? 'sample' : 'steps';
 const oldTopic = { cover: 'edit', ruler: 'ruler', measure: 'angle', brush: 'brush', stamp: 'stamp', focus: 'focus', spot: 'focus' };
 export function mediaAttrs(id, topic, k) {
-  const url = kind(id) === 'video' ? `/assets/demo-${id}.mp4` : `#help-${topic}`;
-  return `data-task="${id}" data-topic="${topic}" data-kind="${kind(id)}" href="${url}" data-description="${descriptions[id]?.[k] ?? ''}"`;
+  const film = filmId(topic, id);
+  const description = descriptions[id]?.[k] ?? handbook[topic][k][1];
+  return `data-task="${id}" data-topic="${topic}" data-source="${filmType(film,k)}" href="${filmURL(film,k)}" data-description="${description}"`;
 }
 export function playlist(role, k) {
   const current = playlists[role];
   const archive = legacy[role].filter(([id]) => !current.some(([key]) => key === id));
   return [...current, ...archive].map(([id, zh, en, topic], i) => {
-    const type = kind(id);
-    const label = { video: ['短片', 'Video'], sample: ['示例', 'Sample'], steps: ['步骤', 'Steps'] }[type][k];
     return `<a class="lesson" id="demo-${role}-${id}" ${i >= 6 ? 'data-legacy hidden' : ''}
-      ${mediaAttrs(id, topic ?? oldTopic[id] ?? 'feedback', k)}><span>${i < 6 ? '0' + (i + 1) : '+'}</span>${k ? en : zh}<small>${label}</small></a>`;
+      ${mediaAttrs(id, topic ?? oldTopic[id] ?? 'feedback', k)}><span class="num">${i < 6 ? '0' + (i + 1) : '+'}</span><span class="long-label">${k ? en : zh}</span>${icon('next')}</a>`;
   }).join('');
 }
 
 export function theater(t, k, name) {
-  const stages = k ? ['Original', 'In action', 'Result'] : ['原图', '操作过程', '效果'];
+  const stages = k ? ['Start', 'Action', 'Result'] : ['开始', '操作', '结果'];
   return `<div class="display" hidden><div class="sample" hidden></div><div class="theater" hidden>
     <div class="screen"><video muted playsinline loop preload="none" aria-describedby="${name}-description"></video>
       <p class="loading" hidden>${t.loading}</p>
@@ -101,5 +112,5 @@ export function theater(t, k, name) {
     </div>
     <div class="stages">${stages.map(stage => `<button>${stage}</button>`).join(icon('next'))}</div>
     <p class="clip-description" id="${name}-description" aria-live="polite"></p>
-  </div>${name === 'feature' ? '' : `<div class="display-footer"><span></span><a class="text-link" href="#manual"><b></b>${icon('next')}</a></div>`}</div>`;
+  </div><div class="display-footer"><span></span><button class="text-link sample-toggle" hidden></button><a class="text-link" href="#manual"><b></b>${icon('next')}</a></div></div>`;
 }

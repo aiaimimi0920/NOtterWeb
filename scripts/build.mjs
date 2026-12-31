@@ -7,7 +7,7 @@ import { sampleAssets } from '../src/explore.mjs';
 import { notFound, render } from '../src/page.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
-const assets = ['otter.svg', 'lakeside.png', 'workflow.mp4', 'site.js', 'notice.txt', ...demoAssets, ...sampleAssets];
+const assets = ['otter.svg', 'site.js', 'notice.txt', ...demoAssets, ...sampleAssets];
 const css = ['base', 'hero', 'sections', 'explore', 'guide', 'theater'];
 export const headers = {
   'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'self'; media-src 'self' blob:; connect-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",

@@ -2,15 +2,19 @@ Otter desktop project assets only / 仅适用于下列 Otter 桌面项目素材
 
 Source: https://github.com/aiaimimi0920/Otter
 otter.svg     native/assets/branding/otter-icon.svg (v0.3.9)
-workflow.mp4  docs/assets/otter-intro.mp4 (v0.3.9, silent web transcode)
-demo-*.mp4    Otter internal-0.3.9.4 native window captures (retimed, silent, demo data).
-              Otter 内测版窗口逐帧采集，使用示例数据，画面可能与公开下载版不同。
+film-clip-*.mp4  Otter internal-0.3.9.4 native window frames (composited, retimed, demo data).
+                 内测版窗口逐帧采集合成，非连续录屏，画面可能与公开下载版不同。
+Other film-*.mp4  Illustrated guides, some using the Otter sample images below. Not live recordings.
+                 其余功能短片是操作示意，部分使用下列 Otter 示例图，并非客户端实录。
+tour-*.mp4       Selections from both types of film. / 两种演示片段的选编。
+                 zh/en: localized on-screen guidance; source images retain their original text.
+                 中英文分别制作画面指引，原始示例图和采集画面保留原文。
 sample-*.png  Otter preview screenshots and example outputs (demo data, not live sessions).
               Otter 测试版的长截图、擦除与补字、界面简化、识字输入、录屏工作室和教程编辑器示例。
               Comparisons, step selection and OCR excerpt display are website controls.
               拖动对比、示例切换与识字结果展开为网页交互，不代表客户端操作界面。
 
-Separate artwork / 独立美术素材：lakeside.png — Otter · 水獭娘, Lakeside.png.
+Artwork in demo clips / 演示短片中的美术素材：Otter · 水獭娘。
 The license below does not assign rights to the mascot artwork, including its use in demos.
 
 The following notice is from Otter. It does not license the NOtterWeb site.

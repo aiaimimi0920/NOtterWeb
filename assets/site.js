@@ -37,9 +37,6 @@ function targetOf(a) {
 }
 const english = document.documentElement.lang === 'en';
 const steps = document.querySelector('#steps');
-const explore = document.querySelector('#features');
-const modes = [...explore.querySelectorAll('[data-task]')];
-const showFeature = createDisplay(explore);
 const showTask = createDisplay(start);
 const switcher = start.querySelector('.switcher');
 const picker = switcher.querySelector('.pick-task');
@@ -54,20 +51,12 @@ start.addEventListener('keydown', event => {
     picker.focus();
   }
 });
-switcher.hidden = false;
 switcher.querySelectorAll('.step-task').forEach((button, i) => button.onclick = () => {
   const route = start.querySelector('.route:not([hidden])');
   const tasks = [...route.querySelectorAll('.lesson:not([data-legacy])')];
   const index = tasks.findIndex(el => el.getAttribute('aria-current') === 'true');
   tasks[index < 0 ? 0 : (index + (i ? 1 : -1) + tasks.length) % tasks.length].click();
 });
-function selectFeature(selected) {
-  for (const mode of modes) {
-    mode.setAttribute('aria-current', String(mode === selected));
-    document.getElementById(mode.getAttribute('aria-controls')).hidden = mode !== selected;
-  }
-  showFeature(selected);
-}
 function selectTask(target) {
   const active = target?.closest('.route') || targetOf(roles[0]);
   for (const role of roles) {
@@ -78,9 +67,10 @@ function selectTask(target) {
   const tasks = active.querySelectorAll('[data-task]');
   const lesson = target?.matches('.lesson') ? target : tasks[0];
   const current = [...tasks].filter(task => !task.hasAttribute('data-legacy'));
+  switcher.hidden = active.id === 'features';
   picker.setAttribute('aria-controls', active.id);
   picker.querySelector('small').textContent = current.includes(lesson) ? `${current.indexOf(lesson) + 1}/${current.length}` : '+';
-  picker.querySelector('strong').textContent = lesson.firstElementChild.nextSibling.textContent;
+  picker.querySelector('strong').textContent = lesson.querySelector('.long-label').textContent;
   showTasks(false);
   for (const task of tasks) {
     if (task.hasAttribute('data-legacy')) task.hidden = task !== lesson;
@@ -125,48 +115,44 @@ function createDisplay(section) {
   const sample = root.querySelector('.sample');
   const selectClip = createPlayer(player);
   const footer = root.querySelector('.display-footer');
-  const preview = english ? 'Preview build' : '测试版示例';
+  const toggle = footer.querySelector('button');
+  const detail = footer.querySelector('a');
+  if (steps.showModal) detail.setAttribute('aria-haspopup', 'dialog');
+  detail.querySelector('b').textContent = steps.showModal ? (english ? 'View steps' : '查看步骤') : (english ? 'Manual' : '使用手册');
   let cleanup;
   root.hidden = false;
   return link => {
-    const { kind, task, topic } = link.dataset;
+    const { task, topic, source } = link.dataset;
     const guide = document.getElementById('help-' + topic);
-    cleanup?.();
-    cleanup = null;
-    function setFooter(written) {
-      if (!footer) return;
-      const link = footer.querySelector('a');
-      link.setAttribute('href', '#' + guide.id);
-      const canPreview = !written && steps.showModal;
-      if (canPreview) link.setAttribute('aria-haspopup', 'dialog');
-      else link.removeAttribute('aria-haspopup');
-      link.querySelector('b').textContent = canPreview ? (english ? 'View steps' : '查看步骤') : (english ? 'Open in manual' : '在手册中打开');
-      footer.querySelector('span').textContent = written ? (english ? 'Instructions' : '操作步骤') : preview;
-    }
-    if (kind !== 'steps') setFooter(false);
-    sample.replaceChildren();
-    sample.hidden = kind === 'video';
-    player.hidden = !sample.hidden;
-    selectClip(sample.hidden ? link : null);
-    const instructions = () => {
-      const title = document.createElement('h3');
-      title.textContent = guide.dataset.taskTitle;
-      sample.replaceChildren(title, guide.querySelector('.answer').cloneNode(true));
-      setFooter(true);
+    const template = document.getElementById('sample-' + task);
+    detail.setAttribute('href', '#' + guide.id);
+    toggle.hidden = !template;
+    const showVideo = () => {
+      cleanup?.();
+      cleanup = null;
+      sample.replaceChildren();
+      sample.hidden = true;
+      player.hidden = false;
+      toggle.textContent = english ? 'View sample' : '查看示例';
+      footer.querySelector('span').textContent = source;
+      selectClip(link);
     };
-    if (kind === 'sample') {
-      sample.append(document.getElementById('sample-' + task).content.cloneNode(true));
+    showVideo();
+    toggle.onclick = () => {
+      if (!sample.hidden) return showVideo();
+      player.hidden = true;
+      selectClip(null);
+      sample.hidden = false;
+      toggle.textContent = english ? 'Back to video' : '返回演示';
+      footer.querySelector('span').textContent = english ? 'Preview sample' : '测试版示例';
+      sample.replaceChildren(template.content.cloneNode(true));
       cleanup = prepareSample(sample);
       for (const img of sample.querySelectorAll('img')) img.onerror = () => {
         if (!sample.contains(img)) return;
         cleanup?.();
-        instructions();
+        sample.replaceChildren(guide.querySelector('.answer').cloneNode(true));
       };
-    } else if (kind === 'steps') instructions();
-    if (!footer) {
-      const caption = root.querySelector('figcaption, .clip-description');
-      caption.dataset.source = preview;
-    }
+    };
   };
 }
 
@@ -207,7 +193,6 @@ field.addEventListener('input', filter);
 clear.addEventListener('click', () => { field.value = ''; filter(); field.focus(); });
 
 if (steps.showModal) {
-  for (const link of explore.querySelectorAll('.topics a')) link.setAttribute('aria-haspopup', 'dialog');
   steps.querySelector('a').addEventListener('click', event => {
     if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) steps.close();
   });
@@ -228,14 +213,16 @@ function followLink() {
   if (steps.open) steps.close();
   const anchor = targetOf(location);
   const target = anchor?.closest('.chapter details') || anchor;
-  language.hash = target?.matches('section,.lesson,.route,.chapter details,.modes a') ? target.id : '';
-  if (modes.includes(target)) {
-    selectFeature(target);
-    explore.scrollIntoView();
+  language.hash = target?.matches('section,.lesson,.route,.chapter details,.resource') ? target.id : '';
+  if (target?.matches('.resource')) {
+    target.open = true;
+    target.querySelector('summary').focus({ preventScroll: true });
+    target.scrollIntoView();
   } else if (target?.matches('.lesson,.route')) {
     selectTask(target);
     start.scrollIntoView();
   } else if (target?.matches('.chapter details')) {
+    target.closest('.resource').open = true;
     category = target.closest('.chapter');
     field.value = '';
     filter();
@@ -246,12 +233,11 @@ function followLink() {
 }
 const initial = targetOf(location);
 if (!initial?.matches('.lesson,.route')) selectTask(null);
-if (!modes.includes(initial)) selectFeature(modes[0]);
 filter();
 followLink();
 // The initial fragment scroll can land on a task rather than the player.
 // Re-align after that native scroll, but leave back/forward restoration alone.
-if (initial?.matches('.lesson,.route,.modes a')) {
+if (initial?.matches('.lesson,.route')) {
   window.addEventListener('pageshow', event => {
     if (event.persisted) return;
     requestAnimationFrame(() => {
@@ -263,24 +249,28 @@ window.addEventListener('hashchange', followLink);
 document.addEventListener('click', event => {
   const link = event.target.closest('a');
   if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  if (link.matches('.topics a[aria-haspopup], .display-footer a[aria-haspopup]')) {
+  if (link.matches('.display-footer a[aria-haspopup]')) {
     event.preventDefault();
     previewGuide(targetOf(link));
+  } else if (link.matches('.chapter .answer a[href^="#demo-"], .chapter .answer a[href^="#show-"]')) {
+    event.preventDefault();
+    history.pushState(null, '', link.hash);
+    followLink();
+    const sample = start.querySelector('.sample-toggle');
+    if (!sample.hidden) sample.click();
+    (sample.hidden ? (small.matches && !switcher.hidden ? picker : targetOf(link)) : sample).focus({ preventScroll: true });
   } else if (link.matches('[data-role],[data-task]')) {
     event.preventDefault();
     const target = link.matches('[data-task]') ? link : targetOf(link);
-    if (modes.includes(link)) selectFeature(link);
-    else {
-      selectTask(target);
-      if (small.matches && link.matches('.lesson') && event.isTrusted) {
-        picker.focus({ preventScroll: true });
-        switcher.scrollIntoView({ block: 'nearest' });
-      }
+    selectTask(target);
+    if (small.matches && !switcher.hidden && link.matches('.lesson') && event.isTrusted) {
+      picker.focus({ preventScroll: true });
+      switcher.scrollIntoView({ block: 'nearest' });
     }
     history.replaceState(null, '', '#' + target.id);
     language.hash = target.id;
   } else if (link.hash && link.hash === location.hash && link.getAttribute('href').startsWith('#')) {
-    if (targetOf(link)?.matches('.lesson,.route,.chapter details,.modes a')) {
+    if (targetOf(link)?.matches('.lesson,.route,.chapter details,.resource')) {
       event.preventDefault();
       followLink();
     }
@@ -317,7 +307,7 @@ function createPlayer(root) {
     const time = media.currentTime;
     seek.value = time.toFixed(1);
     find('.clock').textContent = '0:' + String(Math.floor(time)).padStart(2, '0');
-    const current = time >= media.duration - 2.5 ? 2 : time >= 2.34 ? 1 : 0;
+    const current = Math.min(2, Math.floor(time / 4));
     stages.forEach((el, i) => el.setAttribute('aria-current', String(i === current)));
     root.classList.toggle('playing', !media.paused);
     toggle.ariaLabel = media.paused ? playLabel : toggle.dataset.pause;
@@ -362,8 +352,8 @@ function createPlayer(root) {
   find('.replay').onclick = () => jump(0, true);
   seek.oninput = () => jump(seek.valueAsNumber);
   stages[0].onclick = () => jump(0);
-  stages[1].onclick = () => jump(2.4, true);
-  stages[2].onclick = () => jump(media.duration - 2.25);
+  stages[1].onclick = () => jump(4, true);
+  stages[2].onclick = () => jump(10.75);
   enlarge.hidden = !document.fullscreenEnabled && !media.webkitEnterFullscreen;
   enlarge.onclick = async () => {
     if (document.fullscreenElement) return document.exitFullscreen();
@@ -391,8 +381,9 @@ function createPlayer(root) {
     media.removeAttribute('src');
     media.load();
     if (!lesson) return;
-    media.ariaLabel = lesson.textContent.trim();
-    find('.clip-description').textContent = lesson.dataset.description;
+    media.ariaLabel = lesson.querySelector('.long-label').textContent;
+    find('.clip-description').textContent = lesson.dataset.cue || lesson.dataset.description;
+    find('.error a').href = '#help-' + lesson.dataset.topic;
     find('.error').hidden = true;
     find('.loading').hidden = false;
     controls(false);
@@ -418,12 +409,24 @@ const video = dialog.querySelector('video');
 const loading = dialog.querySelector('[role="status"]');
 const failure = dialog.querySelector('.error');
 if (dialog.showModal && video.canPlayType('video/mp4')) {
-  let request;
+  let request, opener;
+  const title = dialog.querySelector('h2');
+  const description = dialog.querySelector('#description');
+  const tourTitle = title.textContent;
+  const tourCopy = [...description.childNodes];
   video.addEventListener('error', () => { if (dialog.open) failure.hidden = false; });
-  demo.setAttribute('aria-haspopup', 'dialog');
-  demo.addEventListener('click', async event => {
+  for (const link of [demo, ...document.querySelectorAll('.watch-topic')]) {
+    link.setAttribute('aria-haspopup', 'dialog');
+    link.addEventListener('click', openFilm);
+  }
+  async function openFilm(event) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    opener = event.currentTarget;
+    const topic = opener.closest('.chapter details');
+    title.textContent = topic?.dataset.taskTitle ?? tourTitle;
+    if (topic) description.textContent = opener.dataset.source + ' · ' + topic.querySelector('.answer p').textContent;
+    else description.replaceChildren(...tourCopy);
     failure.hidden = true;
     loading.hidden = false;
     dialog.showModal();
@@ -431,7 +434,7 @@ if (dialog.showModal && video.canPlayType('video/mp4')) {
     request = new AbortController();
     const { signal } = request;
     try {
-      const clip = await fetchClip(demo.href, signal);
+      const clip = await fetchClip(opener.href, signal);
       if (signal.aborted) return;
       video.src = URL.createObjectURL(clip);
       await video.play();
@@ -441,13 +444,13 @@ if (dialog.showModal && video.canPlayType('video/mp4')) {
     } finally {
       if (!signal.aborted) loading.hidden = true;
     }
-  });
+  }
   dialog.addEventListener('close', () => {
     request.abort();
     video.pause();
     if (video.src) URL.revokeObjectURL(video.src);
     video.removeAttribute('src');
     video.load();
-    demo.focus({ preventScroll: true });
+    opener.focus({ preventScroll: true });
   });
 }
